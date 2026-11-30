@@ -32,12 +32,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0.75rem 25rem 0.75rem 0.75rem;
+      padding: 0.75rem 25.5rem 0.75rem 0.75rem;
       touch-action: none;
     }
     @media (max-width: 1024px) {
       .canvas-stage {
-        padding: 3.5rem 0.5rem 16rem 0.5rem;
+        padding: 3.5rem 0.5rem 16.5rem 0.5rem;
       }
     }
     .canvas-container {
@@ -61,7 +61,7 @@
       touch-action: none;
     }
     .floating-glass {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1.5px solid rgba(203, 213, 225, 0.95);
@@ -79,25 +79,13 @@
       border-color: #e11d48;
       box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35);
     }
-    .num-chip-odd.active {
-      background-color: #e11d48;
-      color: #ffffff;
-      border-color: #be123c;
-      transform: scale(1.04);
+    @keyframes shake-alert {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
     }
-    .num-chip-even.active {
-      background-color: #4f46e5;
-      color: #ffffff;
-      border-color: #4338ca;
-      transform: scale(1.04);
-    }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.99); opacity: 0.95; }
-      50% { transform: scale(1.03); opacity: 0.8; }
-      100% { transform: scale(0.99); opacity: 0.95; }
-    }
-    .animate-soft-pulse {
-      animation: pulse-ring 2s infinite ease-in-out;
+    .animate-shake-alert {
+      animation: shake-alert 0.38s ease-in-out;
     }
     .spotlight-target {
       position: relative;
@@ -119,7 +107,7 @@
 
   <main class="w-full min-h-screen relative">
 
-    <!-- VIEW 1: INTRO / RULES VIEW (Only ONE Start Challenge Button) -->
+    <!-- VIEW 1: INTRO / RULES VIEW -->
     <section id="viewIntro" class="min-h-screen w-full flex items-center justify-center p-3 bg-slate-100">
       <div class="max-w-3xl w-full bg-white rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
         <div class="pb-3 border-b border-slate-100">
@@ -137,8 +125,8 @@
               <span>奇數點與偶數點</span>
             </div>
             <p class="text-sm text-slate-700 leading-snug">
-              • 連 <strong class="text-rose-600">1, 3, 5... 條線</strong> ＝ <strong class="text-rose-600">奇數點</strong><br>
-              • 連 <strong class="text-indigo-600">2, 4, 6... 條線</strong> ＝ <strong class="text-indigo-600">偶數點</strong>
+              - 連 <strong class="text-rose-600">1, 3, 5... 條線</strong> ＝ <strong class="text-rose-600">奇數點（紅球）</strong><br>
+              - 連 <strong class="text-indigo-600">2, 4, 6... 條線</strong> ＝ <strong class="text-indigo-600">偶數點（藍球）</strong>
             </p>
           </div>
 
@@ -148,8 +136,8 @@
               <span>可以一筆畫出</span>
             </div>
             <p class="text-sm text-emerald-900 leading-snug">
-              • <strong>奇數點 = 0 個</strong>（任意點出發）<br>
-              • <strong>奇數點 = 2 個</strong>（奇點出發、奇點結束）
+              - <strong>紅球（奇數點）= 0 顆</strong>（任意點出發）<br>
+              - <strong>紅球（奇數點）= 2 顆</strong>（紅球出發、紅球結束）
             </p>
           </div>
 
@@ -159,7 +147,7 @@
               <span>無法一筆畫出</span>
             </div>
             <p class="text-sm text-rose-900 leading-snug">
-              • <strong>奇數點 4 個以上</strong>（4, 6, 8...），絕對無法一筆畫完。
+              - <strong>紅球（奇數點）4 顆以上</strong>（4, 6, 8...），絕對無法一筆畫完。
             </p>
           </div>
         </div>
@@ -168,16 +156,16 @@
         <div class="bg-indigo-50/70 rounded-2xl p-3.5 border border-indigo-100">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm text-slate-700">
             <div class="bg-white p-3 rounded-xl border border-indigo-100">
-              <strong class="text-indigo-700 block">1. 切換奇偶球點選標記</strong>
-              點選切換「奇數球」或「偶數球」，直接點擊頂點標記並統計數量。
+              <strong class="text-indigo-700 block">1. 標記全部頂點</strong>
+              點選「奇數球」或「偶數球」，將所有頂點都標記正確。
             </div>
             <div class="bg-white p-3 rounded-xl border border-indigo-100">
-              <strong class="text-indigo-700 block">2. 點選頂點畫線</strong>
-              選「可以」即解鎖畫布，依序點選頂點把線畫完。
+              <strong class="text-indigo-700 block">2. 看紅球數做判斷</strong>
+              數一數有幾顆紅色奇數球，依公式判斷能否一筆畫。
             </div>
             <div class="bg-white p-3 rounded-xl border border-indigo-100">
-              <strong class="text-indigo-700 block">3. 計分與下載證書</strong>
-              完成 10 題後輸入學號與姓名，即可產生並下載成績圖片。
+              <strong class="text-indigo-700 block">3. 點選頂點畫線</strong>
+              從任意點開始，依序點選相鄰頂點完成一筆畫。
             </div>
           </div>
         </div>
@@ -202,7 +190,7 @@
       </div>
 
       <!-- FLOATING TOP-LEFT HUD: Question Number, Progress & Score -->
-      <div class="fixed top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-2 max-w-[calc(100vw-1.25rem)] lg:max-w-[calc(100vw-25.5rem)]">
+      <div class="fixed top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-2 max-w-[calc(100vw-1.25rem)] lg:max-w-[calc(100vw-26rem)]">
         <div class="floating-glass rounded-2xl px-4 py-2 flex items-center gap-3">
           <span id="badgeQuestionIndex" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-black text-base">
             1 / 10
@@ -211,7 +199,7 @@
           <div id="progressDots" class="hidden xl:flex items-center gap-1 pl-2 border-l border-slate-200"></div>
         </div>
 
-        <!-- Score & Large Utility Buttons -->
+        <!-- Score & Utility Buttons -->
         <div class="floating-glass rounded-2xl px-3 py-1.5 flex items-center gap-2">
           <div class="flex items-center gap-1.5 pr-2 border-r border-slate-200">
             <span class="text-xs font-bold text-slate-500">總分</span>
@@ -253,105 +241,114 @@
       <!-- FLOATING RIGHT PANEL -->
       <aside id="rightControlAside" class="fixed z-20 right-2.5 bottom-2.5 lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 w-[calc(100vw-1.25rem)] sm:w-96 max-h-[95vh] overflow-y-auto">
 
-        <!-- STEP 1 PANEL: VERTEX COUNTS & BIG BUTTONS -->
-        <div id="panelStep1" class="floating-glass rounded-3xl p-4 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <!-- STEP 1 PANEL: MARK ALL VERTICES FIRST -> THEN SHOW FORMULA & JUDGMENT -->
+        <div id="panelStep1" class="floating-glass rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
             <div class="flex items-center gap-2">
               <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center">1</span>
-              <h3 class="font-black text-slate-900 text-base">填寫頂點數與判斷</h3>
+              <h3 class="font-black text-slate-900 text-base">標記頂點與判斷</h3>
             </div>
-            <span class="text-xs font-bold text-slate-500">總頂點：<strong id="step1TotalV" class="text-slate-900">0</strong></span>
+            <span id="markingProgressBadge" class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900">
+              已標記 0 / 4 點
+            </span>
           </div>
 
-          <div id="step1CountSection" class="space-y-2.5 rounded-2xl transition">
-            <!-- Convenient Odd Vertex Count Selector -->
-            <div class="bg-rose-50/80 border border-rose-200 rounded-2xl p-2.5 space-y-2">
+          <!-- Step 1A: Marking Guide & Error Alert (No Manual Count Inputs!) -->
+          <div id="step1MarkingGuide" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+            <div class="text-sm font-black text-slate-800">
+              第一步：將左圖「全部頂點」標記完畢
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+              <div class="rounded-xl bg-rose-50 border border-rose-200 p-2 text-rose-900">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 mr-1"></span>
+                <strong>奇數球（紅）</strong><br>
+                連 <span class="underline">1, 3, 5...</span> 條線
+              </div>
+              <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2 text-indigo-900">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 mr-1"></span>
+                <strong>偶數球（藍）</strong><br>
+                連 <span class="underline">2, 4, 6...</span> 條線
+              </div>
+            </div>
+          </div>
+
+          <!-- Prominent Marking Error Banner (Shown only when all vertices are marked AND at least 1 is wrong) -->
+          <div id="markingErrorBanner" class="hidden rounded-2xl bg-rose-600 text-white p-3.5 shadow-lg shadow-rose-600/30 border-2 border-rose-200 space-y-1">
+            <div class="flex items-center gap-2 font-black text-base">
+              <span class="px-2 py-0.5 rounded bg-white text-rose-600 text-xs font-black">標記錯誤</span>
+              <span id="markingErrorTitle">有 1 個頂點奇偶標錯了！</span>
+            </div>
+            <p class="text-xs text-rose-50 font-semibold leading-snug">
+              請看左圖<strong class="underline text-amber-200">閃爍黃紅外框打叉</strong>的頂點，重新數一數它連接幾條線，切換正確的球再點它修正。
+            </p>
+          </div>
+
+          <!-- Step 1B: Formula + Judgment Controls (HIDDEN until ALL vertices are marked AND 100% correct!) -->
+          <div id="step1UnlockedJudgmentArea" class="hidden space-y-3 pt-1">
+            <!-- Formula & Red Ball Counter Box -->
+            <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3 space-y-2">
               <div class="flex items-center justify-between">
-                <label for="inputOddCount" class="text-sm font-black text-rose-950">
-                  奇數點數量 <span class="text-xs font-semibold text-rose-700">(1,3,5條線)</span>
-                </label>
-                <div class="flex items-center gap-1">
-                  <button type="button" data-Spin="odd-dec" class="w-9 h-9 rounded-xl bg-white border border-rose-300 text-rose-700 font-black text-lg hover:bg-rose-100 transition">-</button>
-                  <input id="inputOddCount" type="number" min="0" max="30" placeholder="?" class="w-14 h-9 text-center font-black text-lg text-rose-900 bg-white border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500" />
-                  <button type="button" data-Spin="odd-inc" class="w-9 h-9 rounded-xl bg-white border border-rose-300 text-rose-700 font-black text-lg hover:bg-rose-100 transition">+</button>
-                </div>
+                <span class="text-xs font-black text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-md">
+                  一筆畫判斷公式
+                </span>
+                <span class="text-sm font-black text-rose-700">
+                  紅色奇數球：<strong id="liveRedBallCount" class="text-xl font-black text-rose-600">0</strong> 顆
+                </span>
               </div>
-              <div id="quickOddPad" class="grid grid-cols-6 gap-1.5">
-                <button type="button" data-quick-odd="0" class="num-chip-odd py-2 rounded-xl bg-white border border-rose-200 font-black text-sm text-rose-900 hover:bg-rose-100 transition">0</button>
-                <button type="button" data-quick-odd="2" class="num-chip-odd py-2 rounded-xl bg-white border border-rose-200 font-black text-sm text-rose-900 hover:bg-rose-100 transition">2</button>
-                <button type="button" data-quick-odd="4" class="num-chip-odd py-2 rounded-xl bg-white border border-rose-200 font-black text-sm text-rose-900 hover:bg-rose-100 transition">4</button>
-                <button type="button" data-quick-odd="6" class="num-chip-odd py-2 rounded-xl bg-white border border-rose-200 font-black text-sm text-rose-900 hover:bg-rose-100 transition">6</button>
-                <button type="button" data-quick-odd="8" class="num-chip-odd py-2 rounded-xl bg-white border border-rose-200 font-black text-sm text-rose-900 hover:bg-rose-100 transition">8</button>
-                <button type="button" id="btnAutoFillOdd" data-fill-odd="1" class="py-2 rounded-xl bg-rose-100 border border-rose-300 font-bold text-xs text-rose-900 hover:bg-rose-200 transition">補滿</button>
+              <div class="bg-white rounded-xl p-2.5 border border-amber-200 text-xs font-bold text-slate-800 space-y-1 leading-relaxed">
+                <div>請觀察左圖有幾顆<strong class="text-rose-600">紅色球（奇數點）</strong>：</div>
+                <div class="text-emerald-700 font-black">● 紅球 ＝ 0 顆 或 2 顆 ➔ 可以一筆畫出</div>
+                <div class="text-rose-700 font-black">● 紅球 ＝ 4 顆以上 ➔ 無法一筆畫出</div>
               </div>
             </div>
 
-            <!-- Convenient Even Vertex Count Selector -->
-            <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between">
-                <label for="inputEvenCount" class="text-sm font-black text-indigo-950">
-                  偶數點數量 <span class="text-xs font-semibold text-indigo-700">(2,4,6條線)</span>
-                </label>
-                <div class="flex items-center gap-1">
-                  <button type="button" data-Spin="even-dec" class="w-9 h-9 rounded-xl bg-white border border-indigo-300 text-indigo-700 font-black text-lg hover:bg-indigo-100 transition">-</button>
-                  <input id="inputEvenCount" type="number" min="0" max="30" placeholder="?" class="w-14 h-9 text-center font-black text-lg text-indigo-900 bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                  <button type="button" data-Spin="even-inc" class="w-9 h-9 rounded-xl bg-white border border-indigo-300 text-indigo-700 font-black text-lg hover:bg-indigo-100 transition">+</button>
-                </div>
-              </div>
-              <div id="quickEvenPad" class="grid grid-cols-6 gap-1.5">
-                <button type="button" data-quick-even="0" class="num-chip-even py-2 rounded-xl bg-white border border-indigo-200 font-black text-sm text-indigo-900 hover:bg-indigo-100 transition">0</button>
-                <button type="button" data-quick-even="2" class="num-chip-even py-2 rounded-xl bg-white border border-indigo-200 font-black text-sm text-indigo-900 hover:bg-indigo-100 transition">2</button>
-                <button type="button" data-quick-even="3" class="num-chip-even py-2 rounded-xl bg-white border border-indigo-200 font-black text-sm text-indigo-900 hover:bg-indigo-100 transition">3</button>
-                <button type="button" data-quick-even="4" class="num-chip-even py-2 rounded-xl bg-white border border-indigo-200 font-black text-sm text-indigo-900 hover:bg-indigo-100 transition">4</button>
-                <button type="button" data-quick-even="6" class="num-chip-even py-2 rounded-xl bg-white border border-indigo-200 font-black text-sm text-indigo-900 hover:bg-indigo-100 transition">6</button>
-                <button type="button" id="btnAutoFillEven" data-fill-even="1" class="py-2 rounded-xl bg-indigo-100 border border-indigo-300 font-bold text-xs text-indigo-900 hover:bg-indigo-200 transition">補滿</button>
-              </div>
+            <!-- Can It Be Drawn in One Stroke? Large Buttons -->
+            <div id="step1ChoiceSection" class="grid grid-cols-2 gap-2.5 rounded-2xl transition">
+              <button type="button" id="btnChooseYes" class="choice-btn py-3.5 px-3 rounded-2xl border-2 border-slate-300 font-black text-base text-slate-700 hover:border-emerald-500 transition">
+                可以一筆畫出
+              </button>
+              <button type="button" id="btnChooseNo" class="choice-btn py-3.5 px-3 rounded-2xl border-2 border-slate-300 font-black text-base text-slate-700 hover:border-rose-500 transition">
+                無法一筆畫出
+              </button>
             </div>
-          </div>
 
-          <!-- Can It Be Drawn in One Stroke? Large Buttons -->
-          <div id="step1ChoiceSection" class="grid grid-cols-2 gap-2.5 rounded-2xl transition">
-            <button type="button" id="btnChooseYes" class="choice-btn py-3.5 px-3 rounded-2xl border-2 border-slate-300 font-black text-base text-slate-700 hover:border-emerald-500 transition">
-              可以一筆畫出
-            </button>
-            <button type="button" id="btnChooseNo" class="choice-btn py-3.5 px-3 rounded-2xl border-2 border-slate-300 font-black text-base text-slate-700 hover:border-rose-500 transition">
-              無法一筆畫出
-            </button>
-          </div>
+            <!-- Inline Alert / Hint Message in Step 1 -->
+            <div id="step1FeedbackBox" class="hidden rounded-xl p-2.5 text-xs font-bold leading-snug"></div>
 
-          <!-- Inline Alert / Hint Message in Step 1 -->
-          <div id="step1FeedbackBox" class="hidden rounded-xl p-2.5 text-xs font-semibold leading-snug"></div>
-
-          <!-- Primary Action Buttons for Step 1 -->
-          <div class="flex flex-col gap-2">
+            <!-- Confirm Judgment Button -->
             <button type="button" id="btnSubmitJudgment" class="w-full py-4 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg shadow-md shadow-indigo-600/25 transition">
               確認判斷
             </button>
           </div>
         </div>
 
-        <!-- STEP 2 PANEL: CLICK-TO-DRAW CHALLENGE & BIG BUTTONS -->
-        <div id="panelStep2" class="hidden floating-glass rounded-3xl p-4 border-2 border-indigo-500/80 space-y-3">
+        <!-- STEP 2 PANEL: CLICK-TO-DRAW CHALLENGE -->
+        <div id="panelStep2" class="hidden floating-glass rounded-3xl p-4 border-2 border-emerald-500/80 space-y-3">
           <div class="flex items-center justify-between border-b border-slate-200 pb-2">
             <div class="flex items-center gap-2">
               <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center">2</span>
-              <h3 class="font-black text-slate-900 text-base">依序點選頂點畫線</h3>
+              <h3 class="font-black text-slate-900 text-base">開始一筆畫</h3>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">畫布已解鎖</span>
           </div>
 
           <div class="bg-slate-100 rounded-xl p-2.5 text-xs font-bold flex items-center justify-between text-slate-700">
-            <span>奇數點：<strong id="summaryOdd" class="text-rose-600 text-sm">0</strong></span>
-            <span>偶數點：<strong id="summaryEven" class="text-indigo-600 text-sm">0</strong></span>
-            <span class="text-emerald-700">判斷：可以一筆畫</span>
+            <span>紅色奇數球：<strong id="summaryOdd" class="text-rose-600 text-sm">0</strong> 顆</span>
+            <span>藍色偶數球：<strong id="summaryEven" class="text-indigo-600 text-sm">0</strong> 顆</span>
           </div>
 
-          <div id="drawingInstructionBox" class="rounded-xl bg-indigo-50 p-2.5 border border-indigo-200 text-xs font-semibold text-indigo-950 leading-snug">
-            請在左圖<strong>依序點選頂點</strong>（若有雙弧線可點弧線上的綠點）完成一筆畫。
+          <!-- Clear Explicit Instruction: Start from ANY vertex -->
+          <div id="drawingInstructionBox" class="rounded-2xl bg-emerald-50 p-3.5 border-2 border-emerald-300 text-sm font-bold text-emerald-950 leading-snug space-y-1">
+            <div class="text-emerald-800 font-black text-base">請從「任意一個點」開始畫圖！</div>
+            <p class="text-xs font-semibold text-emerald-900">
+              直接<strong>點選左圖任一頂點</strong>當作起點，接著依序點選下一個相鄰頂點把線連完（不用按住拖曳）。
+            </p>
           </div>
 
           <!-- Live Drawing Status Feedback -->
-          <div id="drawingLiveStatus" class="hidden rounded-xl p-2.5 text-xs font-bold"></div>
+          <div id="drawingLiveStatus" class="rounded-xl p-3 text-xs font-black bg-amber-50 border border-amber-300 text-amber-950">
+            目前尚未選起點：請直接點選左圖「任意一個頂點」開始畫圖！
+          </div>
 
           <!-- Quick Canvas Undo / Clear inside Right Panel -->
           <div class="grid grid-cols-2 gap-2">
@@ -365,11 +362,11 @@
 
           <!-- Back to Step 1 Big Buttons -->
           <div class="pt-2 border-t border-slate-200 flex flex-col gap-2">
-            <button type="button" id="btnBackToStep1" class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-sm transition">
-              回到上一步重新判斷
+            <button type="button" id="btnBackToStep1" class="w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-sm transition">
+              回到上一步重新標記
             </button>
-            <button type="button" id="btnVerifyImpossibleOrGiveUp" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
-              結束本題並查看解析
+            <button type="button" id="btnVerifyImpossibleOrGiveUp" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+              跳過畫線並查看解析
             </button>
           </div>
         </div>
@@ -386,16 +383,16 @@
 
           <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-xs">
             <div class="font-bold text-slate-900">
-              正確頂點分析（紅＝奇數點，藍＝偶數點）
+              頂點奇偶解析（紅球＝奇數點，藍球＝偶數點）
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div class="bg-white p-2 rounded-xl border border-slate-200">
-                <span class="text-slate-500 text-[11px] block">正確奇數點</span>
-                <strong id="ansOddCount" class="text-base font-black text-rose-600">0 個</strong>
+                <span class="text-slate-500 text-[11px] block">紅色奇數球</span>
+                <strong id="ansOddCount" class="text-base font-black text-rose-600">0 顆</strong>
               </div>
               <div class="bg-white p-2 rounded-xl border border-slate-200">
-                <span class="text-slate-500 text-[11px] block">正確偶數點</span>
-                <strong id="ansEvenCount" class="text-base font-black text-indigo-600">0 個</strong>
+                <span class="text-slate-500 text-[11px] block">藍色偶數球</span>
+                <strong id="ansEvenCount" class="text-base font-black text-indigo-600">0 顆</strong>
               </div>
             </div>
             <p id="ansExplanation" class="text-slate-700 leading-snug"></p>
@@ -418,7 +415,7 @@
     <section id="viewSummary" class="hidden min-h-screen w-full flex items-center justify-center p-3 sm:p-6 bg-slate-200/90">
       <div class="max-w-3xl w-full bg-white rounded-3xl p-5 sm:p-7 shadow-xl border border-slate-200 text-center space-y-5">
 
-        <!-- Sub-view A: Student ID & Name Form (Shown first when 10 questions finish) -->
+        <!-- Sub-view A: Student ID & Name Form -->
         <div id="studentFormCard" class="max-w-md mx-auto space-y-5 py-4">
           <div>
             <span class="inline-block px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 mb-2">
@@ -451,13 +448,11 @@
             <h2 class="text-xl sm:text-2xl font-black text-slate-900">一筆畫挑戰成績總結</h2>
           </div>
 
-          <!-- Hidden / Preview Canvas & Rendered Image of the Certificate -->
           <div class="bg-slate-100 p-3 rounded-2xl border border-slate-200">
             <canvas id="certificateCanvas" width="900" height="620" class="hidden"></canvas>
             <img id="certificatePreviewImg" alt="成績總結圖片" class="w-full h-auto rounded-xl shadow-md mx-auto" />
           </div>
 
-          <!-- GIANT DOWNLOAD IMAGE BUTTON (Filename = Student Name.png) -->
           <div class="space-y-3 pt-1">
             <button id="btnDownloadCertificate" type="button" class="w-full py-5 px-8 rounded-3xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-xl sm:text-2xl shadow-xl shadow-emerald-600/30 transition flex flex-col items-center justify-center gap-1">
               <span>下載成績總結圖片</span>
@@ -478,7 +473,7 @@
 
   <script>
     /********************************************************************
-     * 1. SOUND ENGINE (Web Audio API - Safe, Zero External Files)
+     * 1. SOUND ENGINE (Web Audio API)
      ********************************************************************/
     const SoundFX = {
       ctx: null,
@@ -524,9 +519,7 @@
     };
 
     /********************************************************************
-     * 2. COMPLETE 36-PUZZLE DATABASE (Labeled by Number Only)
-     * Note: Vertices are centered in y: 12..82 so the bottom draggable
-     * Odd/Even balls dock (at y = 92) never overlaps the graph!
+     * 2. COMPLETE 36-PUZZLE DATABASE
      ********************************************************************/
     function createRawPuzzles() {
       const list = [];
@@ -1263,11 +1256,11 @@
         const canDraw = (oddCount === 0 || oddCount === 2);
         let explanation = '';
         if (oddCount === 0) {
-          explanation = `共 ${evenCount} 個偶數點、0 個奇數點，從任意點出發皆可一筆畫完。`;
+          explanation = `紅色奇數球有 0 顆（全部都是藍色偶數球），從任意點出發皆可一筆畫完。`;
         } else if (oddCount === 2) {
-          explanation = `共 ${oddCount} 個奇數點、${evenCount} 個偶數點，從奇數點（紅點）出發即可一筆畫完。`;
+          explanation = `紅色奇數球有 2 顆、藍色偶數球有 ${evenCount} 顆，從其中一顆紅色球出發即可一筆畫完。`;
         } else {
-          explanation = `共 ${oddCount} 個奇數點（超過 2 個），無法不重複線段一筆畫出。`;
+          explanation = `紅色奇數球有 ${oddCount} 顆（超過 2 顆），無法不重複線段一筆畫出。`;
         }
         return {
           ...p,
@@ -1283,7 +1276,7 @@
     const ALL_PUZZLES = createRawPuzzles();
 
     /********************************************************************
-     * 3. APPLICATION STATE
+     * 3. APPLICATION STATE & FOOLPROOF MARKING EVALUATION
      ********************************************************************/
     const ODD_BALL_DOCK = { x: 32, y: 92 };
     const EVEN_BALL_DOCK = { x: 68, y: 92 };
@@ -1295,24 +1288,56 @@
 
       phase: 'judge', // 'judge' | 'draw' | 'result'
       selectedCanDraw: null,
-      vertexDisplayNumbers: [], // Randomized 1..N per question
+      vertexDisplayNumbers: [],
       userMarkedVertices: {}, // vIdx -> 'odd' | 'even'
+      markingErrorVertices: [], // indices of wrongly marked vertices once all are marked
+      hadMarkingMistake: false,
 
-      // Toggleable Odd/Even Marker Ball state (in Phase 1)
       activeMarkerBall: 'odd', // 'odd' | 'even'
 
-      // Click-to-draw state (in Phase 2)
       currentVertex: null,
       drawnSteps: [],
       judgeAttempts: 0,
 
-      // Spotlight Tutorial state (Active on Q1 when starting)
       tutorialActive: true,
       tutorialSkipped: false
     };
 
+    function evaluateUserVertexMarks() {
+      const q = currentPuzzle();
+      const totalV = q.vertices.length;
+      const markedCount = Object.keys(state.userMarkedVertices).length;
+      const allMarked = (markedCount === totalV);
+
+      const wrongIndices = [];
+      let userOddCount = 0;
+      let userEvenCount = 0;
+
+      for (let i = 0; i < totalV; i++) {
+        const mark = state.userMarkedVertices[i];
+        if (!mark) continue;
+        if (mark === 'odd') userOddCount++;
+        if (mark === 'even') userEvenCount++;
+
+        const expected = (q.degrees[i] % 2 === 1) ? 'odd' : 'even';
+        if (mark !== expected) {
+          wrongIndices.push(i);
+        }
+      }
+
+      return {
+        totalV,
+        markedCount,
+        allMarked,
+        wrongIndices,
+        allCorrect: allMarked && wrongIndices.length === 0,
+        userOddCount,
+        userEvenCount
+      };
+    }
+
     /********************************************************************
-     * 4. QUIZ SESSION MANAGEMENT (Q1 is ALWAYS #1 Square, + 9 Random)
+     * 4. QUIZ SESSION MANAGEMENT
      ********************************************************************/
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1346,24 +1371,19 @@
       state.phase = 'judge';
       state.selectedCanDraw = null;
       state.userMarkedVertices = {};
-      // On Q1 tutorial, start with 'odd' so Step 1 guides the player to click & switch to 'even' ball!
+      state.markingErrorVertices = [];
+      state.hadMarkingMistake = false;
       state.activeMarkerBall = (state.currentIndex === 0 && state.tutorialActive) ? 'odd' : 'even';
       state.currentVertex = null;
       state.drawnSteps = [];
       state.judgeAttempts = 0;
 
-      // Randomize vertex display numbers (1..N in random order)
       const nums = Array.from({ length: q.vertices.length }, (_, i) => i + 1);
       state.vertexDisplayNumbers = shuffleArray(nums);
 
-      document.getElementById('inputOddCount').value = '';
-      document.getElementById('inputEvenCount').value = '';
-      document.getElementById('step1TotalV').textContent = q.vertices.length;
-
-      renderDynamicQuickPads(q.vertices.length);
-      syncQuickPadHighlights();
       updateChoiceButtonsUI();
       hideStep1Feedback();
+      syncStep1MarkingStateUI(false);
 
       document.getElementById('badgeQuestionIndex').textContent = `${state.currentIndex + 1} / ${state.questions.length}`;
       document.getElementById('questionTitle').textContent = `#${q.id}`;
@@ -1371,7 +1391,6 @@
       renderProgressDots();
       updateScoreUI();
       updatePhasePanelsUI();
-      updateCanvasStatsUI();
       updateSpotlightTutorial();
       drawCanvas();
     }
@@ -1385,19 +1404,70 @@
     }
 
     /********************************************************************
-     * 5. LEVEL 1 SPOTLIGHT GUIDED TUTORIAL
+     * 5. FOOLPROOF STEP 1 UI SYNC (LOCK JUDGMENT UNTIL ALL VERTICES CORRECT)
+     ********************************************************************/
+    function syncStep1MarkingStateUI(playAudioAlert = false) {
+      const evalRes = evaluateUserVertexMarks();
+      const badge = document.getElementById('markingProgressBadge');
+      const errBanner = document.getElementById('markingErrorBanner');
+      const errTitle = document.getElementById('markingErrorTitle');
+      const unlockedArea = document.getElementById('step1UnlockedJudgmentArea');
+      const redCountEl = document.getElementById('liveRedBallCount');
+
+      badge.textContent = `已標記 ${evalRes.markedCount} / ${evalRes.totalV} 點`;
+
+      if (!evalRes.allMarked) {
+        // Still marking vertices: keep judgment & formula locked
+        state.markingErrorVertices = [];
+        state.selectedCanDraw = null;
+        updateChoiceButtonsUI();
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900';
+        errBanner.classList.add('hidden');
+        unlockedArea.classList.add('hidden');
+        return;
+      }
+
+      if (evalRes.wrongIndices.length > 0) {
+        // All marked, but there are mistakes! Highlight errors prominently & keep judgment locked
+        state.markingErrorVertices = evalRes.wrongIndices;
+        state.hadMarkingMistake = true;
+        state.selectedCanDraw = null;
+        updateChoiceButtonsUI();
+
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800';
+        badge.textContent = `標記有誤 (${evalRes.wrongIndices.length} 點錯誤)`;
+        errTitle.textContent = `有 ${evalRes.wrongIndices.length} 個頂點奇偶標錯了！`;
+        errBanner.classList.remove('hidden');
+        unlockedArea.classList.add('hidden');
+
+        if (playAudioAlert) {
+          SoundFX.warn();
+          errBanner.classList.remove('animate-shake-alert');
+          void errBanner.offsetWidth;
+          errBanner.classList.add('animate-shake-alert');
+        }
+        return;
+      }
+
+      // 100% of vertices marked AND all correct! Unlock formula & judgment buttons
+      state.markingErrorVertices = [];
+      badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800';
+      badge.textContent = `全部標記正確 (${evalRes.totalV}/${evalRes.totalV})`;
+      errBanner.classList.add('hidden');
+      unlockedArea.classList.remove('hidden');
+      redCountEl.textContent = String(evalRes.userOddCount);
+    }
+
+    /********************************************************************
+     * 6. LEVEL 1 SPOTLIGHT GUIDED TUTORIAL
      ********************************************************************/
     function getTutorialStep() {
       if (!state.tutorialActive || state.currentIndex !== 0) return 0;
       const q = currentPuzzle();
       if (state.phase === 'judge') {
-        const markedCount = Object.keys(state.userMarkedVertices).length;
-        const oddStr = document.getElementById('inputOddCount').value.trim();
-        const evenStr = document.getElementById('inputEvenCount').value.trim();
-        const countsFilled = (oddStr === String(q.oddCount) && evenStr === String(q.evenCount));
-
-        if (markedCount < q.vertices.length && !countsFilled) {
-          return 1; // Step 1: Drag the Blue Even Ball onto the 4 vertices
+        const evalRes = evaluateUserVertexMarks();
+        if (!evalRes.allCorrect) {
+          return 1; // Step 1: Mark all 4 vertices correctly
         }
         if (state.selectedCanDraw === null) {
           return 2; // Step 2: Click "可以一筆畫出"
@@ -1412,12 +1482,10 @@
       return 0;
     }
 
-    // Helper for Level 1 guided drawing: returns the next target vertex index during Step 4
     function getTutorialNextDrawVertex(q) {
       if (state.currentVertex === null) {
-        return 0; // Guide player to click Vertex 0 (top-left) as the starting point
+        return 0;
       }
-      // Follow the clockwise cycle 0 -> 1 -> 2 -> 3 -> 0 or any available incident edge
       const preferredOrder = [1, 2, 3, 0];
       for (const cand of preferredOrder) {
         const avail = getAvailableEdgesBetween(state.currentVertex, cand);
@@ -1437,11 +1505,10 @@
       const text = document.getElementById('tutorialStepText');
 
       const canvasBox = document.getElementById('canvasBox');
-      const countSec = document.getElementById('step1CountSection');
       const choiceSec = document.getElementById('step1ChoiceSection');
       const submitBtn = document.getElementById('btnSubmitJudgment');
 
-      [canvasBox, countSec, choiceSec, submitBtn].forEach(el => {
+      [canvasBox, choiceSec, submitBtn].forEach(el => {
         if (el) el.classList.remove('spotlight-target');
       });
       if (rightAside) {
@@ -1460,7 +1527,7 @@
       const markedCount = Object.keys(state.userMarkedVertices).length;
 
       if (step === 1) {
-        const targetVIdx = q.vertices.findIndex((_, idx) => !state.userMarkedVertices[idx]);
+        const targetVIdx = q.vertices.findIndex((_, idx) => state.userMarkedVertices[idx] !== 'even');
         const vNum = targetVIdx !== -1 ? getVertexLabel(targetVIdx) : '';
         if (state.activeMarkerBall !== 'even') {
           tag.textContent = `步驟一遮罩教學：切換偶數球`;
@@ -1471,8 +1538,8 @@
         }
         canvasBox.classList.add('spotlight-target');
       } else if (step === 2) {
-        tag.textContent = '步驟一遮罩教學：選擇是否可一筆畫';
-        text.textContent = '4 個偶數點已標記完成（奇數點 0 個）！請點選右方聚光燈照亮的「可以一筆畫出」按鈕。';
+        tag.textContent = '步驟一遮罩教學：看公式選判斷';
+        text.textContent = '4 個頂點全標記正確，紅色奇數球＝0 顆！依公式請點選右方「可以一筆畫出」。';
         if (rightAside) rightAside.style.zIndex = '60';
         choiceSec.classList.add('spotlight-target');
       } else if (step === 3) {
@@ -1493,100 +1560,6 @@
         }
         canvasBox.classList.add('spotlight-target');
       }
-    }
-
-    /********************************************************************
-     * 6. CONVENIENT QUICK-PAD & AUTO-COMPLEMENT INPUT HELPERS
-     ********************************************************************/
-    function renderDynamicQuickPads(totalV) {
-      const oddOptions = [0, 2, 4, 6, 8];
-      const oddPad = document.getElementById('quickOddPad');
-      oddPad.innerHTML = '';
-      oddOptions.forEach(n => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('data-quick-odd', String(n));
-        btn.className = 'num-chip-odd py-2 rounded-xl bg-white border border-rose-200 font-black text-base text-rose-900 hover:bg-rose-100 transition';
-        btn.textContent = String(n);
-        btn.addEventListener('click', () => {
-          SoundFX.pop();
-          setOddAndAutoEven(n);
-          updateSpotlightTutorial();
-          drawCanvas();
-        });
-        oddPad.appendChild(btn);
-      });
-      const fillOddBtn = document.createElement('button');
-      fillOddBtn.type = 'button';
-      fillOddBtn.className = 'py-2 rounded-xl bg-rose-100 border border-rose-300 font-black text-xs text-rose-900 hover:bg-rose-200 transition';
-      fillOddBtn.textContent = '補滿';
-      fillOddBtn.addEventListener('click', () => {
-        SoundFX.pop();
-        const evenVal = parseInt(document.getElementById('inputEvenCount').value, 10);
-        if (!isNaN(evenVal)) {
-          document.getElementById('inputOddCount').value = Math.max(0, totalV - evenVal);
-          syncQuickPadHighlights();
-          updateSpotlightTutorial();
-          drawCanvas();
-        }
-      });
-      oddPad.appendChild(fillOddBtn);
-
-      const evenSet = new Set([0, Math.max(0, totalV - 4), Math.max(0, totalV - 2), totalV, 2, 4, 6]);
-      const evenOptions = Array.from(evenSet).filter(x => x >= 0 && x <= totalV + 2).sort((a, b) => a - b).slice(0, 5);
-      const evenPad = document.getElementById('quickEvenPad');
-      evenPad.innerHTML = '';
-      evenOptions.forEach(n => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('data-quick-even', String(n));
-        btn.className = 'num-chip-even py-2 rounded-xl bg-white border border-indigo-200 font-black text-base text-indigo-900 hover:bg-indigo-100 transition';
-        btn.textContent = String(n);
-        btn.addEventListener('click', () => {
-          SoundFX.pop();
-          document.getElementById('inputEvenCount').value = n;
-          syncQuickPadHighlights();
-          updateSpotlightTutorial();
-          drawCanvas();
-        });
-        evenPad.appendChild(btn);
-      });
-      const fillEvenBtn = document.createElement('button');
-      fillEvenBtn.type = 'button';
-      fillEvenBtn.className = 'py-2 rounded-xl bg-indigo-100 border border-indigo-300 font-black text-xs text-indigo-900 hover:bg-indigo-200 transition';
-      fillEvenBtn.textContent = '補滿';
-      fillEvenBtn.addEventListener('click', () => {
-        SoundFX.pop();
-        const oddVal = parseInt(document.getElementById('inputOddCount').value, 10);
-        if (!isNaN(oddVal)) {
-          document.getElementById('inputEvenCount').value = Math.max(0, totalV - oddVal);
-          syncQuickPadHighlights();
-          updateSpotlightTutorial();
-          drawCanvas();
-        }
-      });
-      evenPad.appendChild(fillEvenBtn);
-    }
-
-    function setOddAndAutoEven(oddVal) {
-      const q = currentPuzzle();
-      const totalV = q ? q.vertices.length : 0;
-      document.getElementById('inputOddCount').value = oddVal;
-      if (totalV >= oddVal) {
-        document.getElementById('inputEvenCount').value = totalV - oddVal;
-      }
-      syncQuickPadHighlights();
-    }
-
-    function syncQuickPadHighlights() {
-      const oddVal = document.getElementById('inputOddCount').value.trim();
-      const evenVal = document.getElementById('inputEvenCount').value.trim();
-      document.querySelectorAll('[data-quick-odd]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-quick-odd') === oddVal);
-      });
-      document.querySelectorAll('[data-quick-even]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-quick-even') === evenVal);
-      });
     }
 
     /********************************************************************
@@ -1643,19 +1616,15 @@
       document.getElementById('scoreDisplay').textContent = total;
     }
 
-    function updateCanvasStatsUI() {
-      // Bottom-left bar removed per user request; stats are reflected directly on canvas & right panel
-    }
-
     function showStep1Feedback(msg, type = 'warn') {
       const box = document.getElementById('step1FeedbackBox');
       box.classList.remove('hidden');
       if (type === 'warn') {
-        box.className = 'rounded-xl p-2.5 text-xs font-semibold leading-snug bg-rose-50 border border-rose-200 text-rose-900';
+        box.className = 'rounded-xl p-3 text-xs font-bold leading-snug bg-rose-50 border-2 border-rose-300 text-rose-900';
       } else if (type === 'info') {
-        box.className = 'rounded-xl p-2.5 text-xs font-semibold leading-snug bg-amber-50 border border-amber-200 text-amber-900';
+        box.className = 'rounded-xl p-3 text-xs font-bold leading-snug bg-amber-50 border border-amber-200 text-amber-900';
       } else {
-        box.className = 'rounded-xl p-2.5 text-xs font-semibold leading-snug bg-emerald-50 border border-emerald-200 text-emerald-900';
+        box.className = 'rounded-xl p-3 text-xs font-bold leading-snug bg-emerald-50 border border-emerald-200 text-emerald-900';
       }
       box.innerHTML = msg;
     }
@@ -1669,78 +1638,77 @@
      ********************************************************************/
     function handleJudgmentSubmit() {
       const q = currentPuzzle();
-      const oddStr = document.getElementById('inputOddCount').value.trim();
-      const evenStr = document.getElementById('inputEvenCount').value.trim();
+      const evalRes = evaluateUserVertexMarks();
 
-      if (oddStr === '' || evenStr === '') {
+      if (!evalRes.allCorrect) {
         SoundFX.warn();
-        showStep1Feedback('請先拉動奇偶球標記頂點，或點選「奇數點」與「偶數點」數量。', 'warn');
+        syncStep1MarkingStateUI(true);
         return;
       }
+
       if (state.selectedCanDraw === null) {
         SoundFX.warn();
-        showStep1Feedback('請選擇「可以一筆畫出」或「無法一筆畫出」。', 'warn');
+        showStep1Feedback('請先依公式點選「可以一筆畫出」或「無法一筆畫出」。', 'warn');
         return;
       }
-
-      const userOdd = parseInt(oddStr, 10);
-      const userEven = parseInt(evenStr, 10);
-      const countsMatch = (userOdd === q.oddCount && userEven === q.evenCount);
 
       state.judgeAttempts++;
 
       if (state.selectedCanDraw === true) {
+        if (!q.canDraw) {
+          SoundFX.warn();
+          showStep1Feedback(
+            `再看一次公式：紅色奇數球有 <strong>${q.oddCount} 顆</strong>（超過 2 顆），所以<strong>無法一筆畫出</strong>！請改點「無法一筆畫出」。`,
+            'warn'
+          );
+          return;
+        }
+
         SoundFX.pop();
         state.phase = 'draw';
         state.currentVertex = null;
         state.drawnSteps = [];
-        document.getElementById('summaryOdd').textContent = userOdd;
-        document.getElementById('summaryEven').textContent = userEven;
+        document.getElementById('summaryOdd').textContent = q.oddCount;
+        document.getElementById('summaryEven').textContent = q.evenCount;
 
         const instr = document.getElementById('drawingInstructionBox');
-        if (countsMatch && q.canDraw) {
-          instr.className = 'rounded-xl bg-emerald-50 p-2.5 border border-emerald-200 text-xs font-semibold text-emerald-950 leading-snug';
-          if (q.oddCount === 2) {
-            instr.innerHTML = `奇偶點數正確。請<strong>先點選其中一個奇數點作為起點</strong>，再依序點選相鄰頂點完成一筆畫。`;
-          } else {
-            instr.innerHTML = `奇偶點數正確。請<strong>點選任意頂點作為起點</strong>，再依序點選相鄰頂點完成一筆畫。`;
-          }
+        if (q.oddCount === 2) {
+          instr.innerHTML = `
+            <div class="text-emerald-800 font-black text-base">請從「任意一個點」或「紅色奇數球」開始畫圖！</div>
+            <p class="text-xs font-semibold text-emerald-900">
+              直接<strong>點選左圖其中一顆紅色球（奇數點）當作起點</strong>，再依序點選相鄰頂點完成一筆畫。
+            </p>`;
         } else {
-          instr.className = 'rounded-xl bg-indigo-50 p-2.5 border border-indigo-200 text-xs font-semibold text-indigo-950 leading-snug';
-          instr.innerHTML = `請點選任一頂點作為起點，再依序點選相鄰頂點畫線。若發現無法畫完或算錯頂點，請點「回到上一步重新判斷」。`;
+          instr.innerHTML = `
+            <div class="text-emerald-800 font-black text-base">請從「任意一個點」開始畫圖！</div>
+            <p class="text-xs font-semibold text-emerald-900">
+              直接<strong>點選左圖任一頂點當作起點</strong>，接著依序點選下一個相鄰頂點把線連完（不用按住拖曳）。
+            </p>`;
         }
 
-        updateLiveDrawingStatus('請點選左圖任一頂點作為起點。', 'neutral');
+        updateLiveDrawingStatus('尚未選起點：請直接點選左圖「任意一個頂點」開始畫圖！', 'prompt');
         updatePhasePanelsUI();
-        updateCanvasStatsUI();
         updateSpotlightTutorial();
         drawCanvas();
         return;
       }
 
       if (state.selectedCanDraw === false) {
-        if (!q.canDraw && countsMatch) {
+        if (!q.canDraw) {
           SoundFX.success();
-          const pts = state.judgeAttempts === 1 ? 10 : 8;
+          const pts = (state.judgeAttempts === 1 && !state.hadMarkingMistake) ? 10 : 8;
           finalizeQuestionResult({
             points: pts,
             judgeOk: true,
             drawOk: true,
             title: '判斷完全正確',
-            summary: `正確數出奇數點 ${q.oddCount} 個、偶數點 ${q.evenCount} 個，並判定無法一筆畫出，得 ${pts} 分。`,
+            summary: `成功標出全部 ${q.oddCount} 顆紅色奇數球，並依公式正確判定「無法一筆畫出」，得 ${pts} 分！`,
             isSuccess: true
           });
-        } else if (!q.canDraw && !countsMatch) {
-          SoundFX.warn();
-          showStep1Feedback(
-            `「無法一筆畫」判斷正確，但奇偶點數量有誤（總頂點數為 ${q.vertices.length}），請重新檢查各點連接線數。`,
-            'warn'
-          );
-          drawCanvas();
         } else {
           SoundFX.warn();
           showStep1Feedback(
-            `這張圖奇數點只有 ${q.oddCount} 個，其實可以一筆畫出。請重選數量並改按「可以一筆畫出」。`,
+            `再看一次公式：紅色奇數球只有 <strong>${q.oddCount} 顆</strong>（符合 0 或 2 顆），其實<strong>可以一筆畫出</strong>！請改點「可以一筆畫出」。`,
             'warn'
           );
           drawCanvas();
@@ -1754,9 +1722,9 @@
       state.currentVertex = null;
       state.drawnSteps = [];
 
-      showStep1Feedback('已返回步驟一，請重新拉動奇偶球標記或修改判斷。', 'info');
+      showStep1Feedback('已返回步驟一，請確認標記與判斷。', 'info');
+      syncStep1MarkingStateUI(false);
       updatePhasePanelsUI();
-      updateCanvasStatsUI();
       updateSpotlightTutorial();
       drawCanvas();
     }
@@ -1764,7 +1732,7 @@
     function finalizeQuestionResult({ points, judgeOk, drawOk, title, summary, isSuccess }) {
       const q = currentPuzzle();
       state.phase = 'result';
-      
+
       const prev = state.results[state.currentIndex];
       state.results[state.currentIndex] = {
         puzzleId: q.id,
@@ -1784,8 +1752,8 @@
       document.getElementById('resultTitle').textContent = title;
       document.getElementById('resultPointsBadge').textContent = `+${points} 分`;
       document.getElementById('resultSummaryText').innerHTML = summary;
-      document.getElementById('ansOddCount').textContent = `${q.oddCount} 個`;
-      document.getElementById('ansEvenCount').textContent = `${q.evenCount} 個`;
+      document.getElementById('ansOddCount').textContent = `${q.oddCount} 顆`;
+      document.getElementById('ansEvenCount').textContent = `${q.evenCount} 顆`;
       document.getElementById('ansExplanation').textContent = q.explanation;
 
       const nextBtn = document.getElementById('btnNextQuestion');
@@ -1883,7 +1851,6 @@
       state.drawnSteps.push({ edgeId: edge.id, from: fromV, to: toV });
       state.currentVertex = toV;
       SoundFX.step(state.drawnSteps.length);
-      updateCanvasStatsUI();
       updateSpotlightTutorial();
       checkDrawingProgress();
       drawCanvas();
@@ -1896,19 +1863,13 @@
 
       if (drawnCount === totalEdges) {
         SoundFX.success();
-        const userOdd = parseInt(document.getElementById('inputOddCount').value, 10);
-        const userEven = parseInt(document.getElementById('inputEvenCount').value, 10);
-        const countsOk = (userOdd === q.oddCount && userEven === q.evenCount);
-
-        const pts = countsOk ? 10 : 6;
-        const summary = countsOk
-          ? `奇偶點數正確且完成全部 ${totalEdges} 條線一筆畫，獲得滿分 10 分。`
-          : `完成一筆畫，但步驟一填寫的奇偶點數有誤（正確為奇點 ${q.oddCount}、偶點 ${q.evenCount}），得 6 分。`;
+        const pts = (state.judgeAttempts === 1 && !state.hadMarkingMistake) ? 10 : 8;
+        const summary = `奇偶標記正確且完成全部 ${totalEdges} 條線一筆畫，獲得 ${pts} 分！`;
 
         setTimeout(() => {
           finalizeQuestionResult({
             points: pts,
-            judgeOk: countsOk,
+            judgeOk: true,
             drawOk: true,
             title: '一筆畫挑戰成功',
             summary,
@@ -1924,17 +1885,10 @@
 
       if (remainingIncident.length === 0) {
         SoundFX.warn();
-        if (!q.canDraw) {
-          updateLiveDrawingStatus(
-            `沒路可走了（剩 ${totalEdges - drawnCount} 條線）。這題其實無法一筆畫，請點「回到上一步重新判斷」。`,
-            'warn'
-          );
-        } else {
-          updateLiveDrawingStatus(
-            `沒路可走了（剩 ${totalEdges - drawnCount} 條線）。請點「退回一步」或「清空重畫」換個起點或順序。`,
-            'warn'
-          );
-        }
+        updateLiveDrawingStatus(
+          `沒路可走了（剩 ${totalEdges - drawnCount} 條線）。請點「退回一步」或「清空重畫」換個起點或順序。`,
+          'warn'
+        );
       } else {
         updateLiveDrawingStatus(
           `目前在頂點 #${getVertexLabel(state.currentVertex)}（已畫 ${drawnCount}/${totalEdges} 條），請點選下一個相鄰頂點。`,
@@ -1947,11 +1901,13 @@
       const box = document.getElementById('drawingLiveStatus');
       box.classList.remove('hidden');
       if (statusType === 'warn') {
-        box.className = 'rounded-xl p-2.5 text-xs font-bold bg-rose-50 border border-rose-200 text-rose-900';
+        box.className = 'rounded-xl p-3 text-xs font-black bg-rose-50 border-2 border-rose-300 text-rose-900';
       } else if (statusType === 'ok') {
-        box.className = 'rounded-xl p-2.5 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-900';
+        box.className = 'rounded-xl p-3 text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-900';
+      } else if (statusType === 'prompt') {
+        box.className = 'rounded-xl p-3 text-xs font-black bg-amber-50 border-2 border-amber-300 text-amber-950';
       } else {
-        box.className = 'rounded-xl p-2.5 text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700';
+        box.className = 'rounded-xl p-3 text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700';
       }
       box.innerHTML = html;
     }
@@ -1963,7 +1919,6 @@
         state.currentVertex = state.drawnSteps.length > 0
           ? state.drawnSteps[state.drawnSteps.length - 1].to
           : popped.from;
-        updateCanvasStatsUI();
         updateSpotlightTutorial();
         updateLiveDrawingStatus(`已退回頂點 #${getVertexLabel(state.currentVertex)}，請點選下一個相鄰頂點。`, 'neutral');
         drawCanvas();
@@ -1971,7 +1926,7 @@
         SoundFX.pop();
         state.currentVertex = null;
         updateSpotlightTutorial();
-        updateLiveDrawingStatus('已取消起點，請重新點選任一頂點作為起點。', 'neutral');
+        updateLiveDrawingStatus('已取消起點：請直接點選左圖「任意一個頂點」開始畫圖！', 'prompt');
         drawCanvas();
       }
     }
@@ -1980,14 +1935,13 @@
       SoundFX.pop();
       state.drawnSteps = [];
       state.currentVertex = null;
-      updateCanvasStatsUI();
       updateSpotlightTutorial();
-      updateLiveDrawingStatus('已清空畫布，請點選任一頂點作為起點。', 'neutral');
+      updateLiveDrawingStatus('已清空畫布：請直接點選左圖「任意一個頂點」開始畫圖！', 'prompt');
       drawCanvas();
     }
 
     /********************************************************************
-     * 10. CANVAS RENDERING (Graph + Draggable Odd/Even Marker Balls + Spotlight)
+     * 10. CANVAS RENDERING (With Error Highlighting & Draw Prompt)
      ********************************************************************/
     function drawGraphOnContext(targetCtx, w, h, q, opts = {}) {
       const pad = opts.pad || 42;
@@ -2000,6 +1954,7 @@
 
       targetCtx.clearRect(0, 0, w, h);
 
+      // Subtle background grid dots
       targetCtx.fillStyle = '#e2e8f0';
       for (let gx = 28; gx < w; gx += 28) {
         for (let gy = 28; gy < h; gy += 28) {
@@ -2078,20 +2033,44 @@
         }
       });
 
-      // 2. Draw all vertices (Always show randomized vertex labels!)
+      // 2. Draw all vertices
+      const errorSet = new Set(opts.errorVertices || []);
       q.vertices.forEach((v, idx) => {
         const p = toPx(v);
         const deg = q.degrees[idx];
         const isOdd = deg % 2 === 1;
         const isCurrent = (opts.phase === 'draw' && opts.currentVertex === idx);
+        const hasMarkError = (opts.phase === 'judge' && errorSet.has(idx));
 
-        let r = 17;
-        if (isCurrent) r = 21;
+        let r = 18;
+        if (isCurrent) r = 22;
+
+        // Prominent error ring if marked wrong!
+        if (hasMarkError) {
+          targetCtx.save();
+          targetCtx.beginPath();
+          targetCtx.arc(p.x, p.y, 33, 0, Math.PI * 2);
+          targetCtx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+          targetCtx.fill();
+          targetCtx.lineWidth = 4;
+          targetCtx.strokeStyle = '#e11d48';
+          targetCtx.setLineDash([6, 4]);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+
+        // Glow ring on all vertices when Phase 2 hasn't chosen a starting vertex yet
+        if (opts.phase === 'draw' && opts.currentVertex === null) {
+          targetCtx.beginPath();
+          targetCtx.arc(p.x, p.y, 27, 0, Math.PI * 2);
+          targetCtx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          targetCtx.fill();
+        }
 
         if (isCurrent) {
           targetCtx.beginPath();
-          targetCtx.arc(p.x, p.y, 30, 0, Math.PI * 2);
-          targetCtx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+          targetCtx.arc(p.x, p.y, 31, 0, Math.PI * 2);
+          targetCtx.fillStyle = 'rgba(16, 185, 129, 0.28)';
           targetCtx.fill();
         }
 
@@ -2101,7 +2080,7 @@
         if (isCurrent) {
           targetCtx.fillStyle = '#10b981';
         } else if (opts.phase === 'result') {
-          targetCtx.fillStyle = isOdd ? '#f43f5e' : '#4f46e5';
+          targetCtx.fillStyle = isOdd ? '#e11d48' : '#4f46e5';
         } else if (opts.userMarked && opts.userMarked[idx]) {
           targetCtx.fillStyle = opts.userMarked[idx] === 'odd' ? '#e11d48' : '#4f46e5';
         } else {
@@ -2113,21 +2092,43 @@
         targetCtx.strokeStyle = '#ffffff';
         targetCtx.stroke();
 
-        // Always show randomized vertex number (never show degree count)
+        // Vertex number
         targetCtx.fillStyle = '#ffffff';
         targetCtx.font = 'bold 13px Inter, sans-serif';
         targetCtx.textAlign = 'center';
         targetCtx.textBaseline = 'middle';
         targetCtx.fillText(String(getVertexLabel(idx)), p.x, p.y);
+
+        // Prominent "✕ 標錯" pill above wrong vertex
+        if (hasMarkError) {
+          targetCtx.save();
+          const badgeW = 54;
+          const badgeH = 22;
+          const bx = p.x - badgeW / 2;
+          const by = p.y - 44;
+          targetCtx.fillStyle = '#e11d48';
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 2;
+          targetCtx.beginPath();
+          targetCtx.roundRect(bx, by, badgeW, badgeH, 8);
+          targetCtx.fill();
+          targetCtx.stroke();
+
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.font = '900 11px "Noto Sans TC", sans-serif';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText('✕ 標錯', p.x, by + badgeH / 2);
+          targetCtx.restore();
+        }
       });
 
-      // 3. In Phase 1 (Judge mode): Draw the Toggleable Odd & Even Balls Dock at Bottom of Canvas
+      // 3. In Phase 1: Draw the Toggleable Odd & Even Balls Dock at Bottom of Canvas
       if (opts.phase === 'judge') {
         const dockY = toPx({ x: 50, y: 92 }).y;
         const oddDockPx = toPx(ODD_BALL_DOCK);
         const evenDockPx = toPx(EVEN_BALL_DOCK);
 
-        // Dock tray background
         targetCtx.fillStyle = 'rgba(248, 250, 252, 0.96)';
         targetCtx.strokeStyle = '#cbd5e1';
         targetCtx.lineWidth = 2;
@@ -2142,17 +2143,35 @@
         targetCtx.textBaseline = 'middle';
         targetCtx.fillText('點選切換奇偶球，再點頂點標記', w * 0.5, dockY);
 
-        // Draw Odd Ball in Dock (active if opts.activeMarkerBall === 'odd')
         drawMarkerBall(targetCtx, oddDockPx.x, oddDockPx.y, 'odd', opts.activeMarkerBall === 'odd');
-        // Draw Even Ball in Dock (active if opts.activeMarkerBall === 'even')
         drawMarkerBall(targetCtx, evenDockPx.x, evenDockPx.y, 'even', opts.activeMarkerBall === 'even');
       }
 
-      // 4. Mask-Style Spotlight Overlay on Canvas (for Level 1 Step 1, 2, 3, and Step 4 Drawing Tutorial)
+      // 4. In Phase 2 (before choosing start vertex, non-tutorial): Bottom prompt pill on canvas
+      if (opts.phase === 'draw' && opts.currentVertex === null && getTutorialStep() === 0) {
+        const dockY = toPx({ x: 50, y: 92 }).y;
+        targetCtx.save();
+        targetCtx.fillStyle = '#065f46';
+        targetCtx.strokeStyle = '#34d399';
+        targetCtx.lineWidth = 2.5;
+        targetCtx.beginPath();
+        targetCtx.roundRect(w * 0.16, dockY - 26, w * 0.68, 52, 18);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.font = '900 16px "Noto Sans TC", sans-serif';
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.fillText('請點選上方「任意一個頂點」作為起點開始畫圖', w * 0.5, dockY);
+        targetCtx.restore();
+      }
+
+      // 5. Mask-Style Spotlight Overlay on Canvas (for Level 1 Tutorial)
       const tutStep = getTutorialStep();
       if (tutStep === 1) {
         const evenDockPx = toPx(EVEN_BALL_DOCK);
-        const targetVIdx = q.vertices.findIndex((_, idx) => !state.userMarkedVertices[idx]);
+        const targetVIdx = q.vertices.findIndex((_, idx) => state.userMarkedVertices[idx] !== 'even');
         if (opts.activeMarkerBall !== 'even') {
           drawCanvasSpotlightMask(targetCtx, w, h, [
             { x: evenDockPx.x, y: evenDockPx.y, r: 46 }
@@ -2168,7 +2187,6 @@
           drawCanvasCalloutBadge(targetCtx, targetVPx.x, targetVPx.y - 52, `點選頂點 #${getVertexLabel(targetVIdx)} 標記偶數點 (${Object.keys(state.userMarkedVertices).length + 1}/4)`);
         }
       } else if (tutStep === 2 || tutStep === 3) {
-        // Dim the canvas completely so the user focuses on the spotlighted right-side buttons
         drawCanvasSpotlightMask(targetCtx, w, h, []);
       } else if (tutStep === 4) {
         const nextV = getTutorialNextDrawVertex(q);
@@ -2238,7 +2256,6 @@
       targetCtx.restore();
     }
 
-    // Draws a dark semi-transparent mask over the canvas with circular spotlight cutouts
     function drawCanvasSpotlightMask(targetCtx, w, h, holes) {
       targetCtx.save();
       targetCtx.fillStyle = 'rgba(15, 23, 42, 0.62)';
@@ -2296,7 +2313,6 @@
       targetCtx.stroke();
       targetCtx.setLineDash([]);
 
-      // Arrowhead at endX, endY
       const headLen = 16;
       targetCtx.beginPath();
       targetCtx.moveTo(endX, endY);
@@ -2322,14 +2338,13 @@
         drawnSteps: state.drawnSteps,
         currentVertex: state.currentVertex,
         userMarked: state.userMarkedVertices,
-        activeMarkerBall: state.activeMarkerBall
+        activeMarkerBall: state.activeMarkerBall,
+        errorVertices: state.markingErrorVertices
       });
     }
 
     /********************************************************************
      * 11. CANVAS POINTER INTERACTION
-     * - Phase 1 (judge): Drag Odd/Even Ball onto vertices to mark & auto-count!
-     * - Phase 2 (draw): Click vertices sequentially to draw lines!
      ********************************************************************/
     function getCanvasNormCoords(evt) {
       const rect = canvas.getBoundingClientRect();
@@ -2341,17 +2356,6 @@
       const cx = (clientX - rect.left) * scaleX;
       const cy = (clientY - rect.top) * scaleY;
       return canvasToNorm(cx, cy);
-    }
-
-    function syncCountsFromMarkedVertices() {
-      const marks = Object.values(state.userMarkedVertices);
-      const markedOdd = marks.filter(v => v === 'odd').length;
-      const markedEven = marks.filter(v => v === 'even').length;
-      document.getElementById('inputOddCount').value = markedOdd;
-      document.getElementById('inputEvenCount').value = markedEven;
-      syncQuickPadHighlights();
-      updateCanvasStatsUI();
-      updateSpotlightTutorial();
     }
 
     function handleCanvasPointerDown(evt) {
@@ -2375,16 +2379,17 @@
           return;
         }
 
-        // Click a vertex to mark it with activeMarkerBall (or unmark if already marked with the same type)
         const hitV = findNearestVertex(normPt, 8.8);
         if (hitV !== -1) {
           SoundFX.pop();
+          hideStep1Feedback();
           if (state.userMarkedVertices[hitV] === state.activeMarkerBall) {
             delete state.userMarkedVertices[hitV];
           } else {
             state.userMarkedVertices[hitV] = state.activeMarkerBall;
           }
-          syncCountsFromMarkedVertices();
+          syncStep1MarkingStateUI(true);
+          updateSpotlightTutorial();
           drawCanvas();
         }
         return;
@@ -2430,7 +2435,7 @@
     canvas.addEventListener('touchstart', handleCanvasPointerDown, { passive: false });
 
     /********************************************************************
-     * 12. FINAL SUMMARY: STUDENT ID & NAME INPUT + CERTIFICATE IMAGE DOWNLOAD
+     * 12. FINAL SUMMARY: STUDENT ID & NAME INPUT + CERTIFICATE DOWNLOAD
      ********************************************************************/
     let currentCertificateDataUrl = '';
     let currentStudentName = '';
@@ -2452,7 +2457,6 @@
       const judgeCount = state.results.filter(r => r.judgeOk).length;
       const drawCount = state.results.filter(r => r.drawOk).length;
 
-      // Background gradient
       const bgGrad = cCtx.createLinearGradient(0, 0, w, h);
       bgGrad.addColorStop(0, '#eef2ff');
       bgGrad.addColorStop(0.5, '#ffffff');
@@ -2460,7 +2464,6 @@
       cCtx.fillStyle = bgGrad;
       cCtx.fillRect(0, 0, w, h);
 
-      // Decorative border
       cCtx.strokeStyle = '#4f46e5';
       cCtx.lineWidth = 8;
       cCtx.strokeRect(18, 18, w - 36, h - 36);
@@ -2469,13 +2472,11 @@
       cCtx.lineWidth = 2;
       cCtx.strokeRect(30, 30, w - 60, h - 60);
 
-      // Header Banner
       cCtx.fillStyle = '#1e1b4b';
       cCtx.font = '900 34px "Noto Sans TC", sans-serif';
       cCtx.textAlign = 'center';
       cCtx.fillText('一筆畫幾何大挑戰｜成績總結單', w / 2, 86);
 
-      // Student ID & Name Box
       cCtx.fillStyle = '#f8fafc';
       cCtx.strokeStyle = '#94a3b8';
       cCtx.lineWidth = 2;
@@ -2491,8 +2492,6 @@
       cCtx.textAlign = 'right';
       cCtx.fillText(`姓名：${studentName}`, w - 105, 163);
 
-      // Big Score Circle / Cards
-      // Left: Total Score
       cCtx.fillStyle = '#4f46e5';
       cCtx.beginPath();
       cCtx.roundRect(70, 215, 240, 130, 22);
@@ -2505,7 +2504,6 @@
       cCtx.font = '900 54px Inter, sans-serif';
       cCtx.fillText(`${totalScore}`, 190, 315);
 
-      // Middle: Judgment Correct
       cCtx.fillStyle = '#059669';
       cCtx.beginPath();
       cCtx.roundRect(330, 215, 240, 130, 22);
@@ -2517,7 +2515,6 @@
       cCtx.font = '900 44px Inter, sans-serif';
       cCtx.fillText(`${judgeCount} / 10 題`, 450, 312);
 
-      // Right: One-Stroke Completed
       cCtx.fillStyle = '#d97706';
       cCtx.beginPath();
       cCtx.roundRect(590, 215, 240, 130, 22);
@@ -2529,7 +2526,6 @@
       cCtx.font = '900 44px Inter, sans-serif';
       cCtx.fillText(`${drawCount} / 10 題`, 710, 312);
 
-      // Per-Question Mini Score Grid (2 rows of 5 questions)
       cCtx.fillStyle = '#334155';
       cCtx.font = '800 18px "Noto Sans TC", sans-serif';
       cCtx.textAlign = 'left';
@@ -2560,7 +2556,6 @@
         cCtx.fillText(`${r.points} 分`, bx + 12, by + 52);
       });
 
-      // If the player skipped the tutorial, also draw a small red dot marker in the top-right corner of the summary image
       if (state.tutorialSkipped) {
         cCtx.beginPath();
         cCtx.arc(w - 46, 46, 8, 0, Math.PI * 2);
@@ -2617,37 +2612,10 @@
         drawCanvas();
       });
 
-      document.querySelectorAll('[data-Spin]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          SoundFX.pop();
-          const action = btn.getAttribute('data-Spin');
-          const inputId = action.startsWith('odd') ? 'inputOddCount' : 'inputEvenCount';
-          const inp = document.getElementById(inputId);
-          let val = parseInt(inp.value, 10);
-          if (isNaN(val)) val = 0;
-          if (action.endsWith('inc')) val = Math.min(30, val + 1);
-          else val = Math.max(0, val - 1);
-          inp.value = val;
-          syncQuickPadHighlights();
-          updateSpotlightTutorial();
-          drawCanvas();
-        });
-      });
-
-      document.getElementById('inputOddCount').addEventListener('input', () => {
-        syncQuickPadHighlights();
-        updateSpotlightTutorial();
-        drawCanvas();
-      });
-      document.getElementById('inputEvenCount').addEventListener('input', () => {
-        syncQuickPadHighlights();
-        updateSpotlightTutorial();
-        drawCanvas();
-      });
-
       document.getElementById('btnChooseYes').addEventListener('click', () => {
         SoundFX.pop();
         state.selectedCanDraw = true;
+        hideStep1Feedback();
         updateChoiceButtonsUI();
         updateSpotlightTutorial();
         drawCanvas();
@@ -2655,6 +2623,7 @@
       document.getElementById('btnChooseNo').addEventListener('click', () => {
         SoundFX.pop();
         state.selectedCanDraw = false;
+        hideStep1Feedback();
         updateChoiceButtonsUI();
         updateSpotlightTutorial();
         drawCanvas();
@@ -2670,10 +2639,8 @@
       document.getElementById('btnVerifyImpossibleOrGiveUp').addEventListener('click', () => {
         SoundFX.pop();
         const q = currentPuzzle();
-        const userOdd = parseInt(document.getElementById('inputOddCount').value, 10);
-        const userEven = parseInt(document.getElementById('inputEvenCount').value, 10);
-        const countsOk = (userOdd === q.oddCount && userEven === q.evenCount);
-        const judgeOk = countsOk && (state.selectedCanDraw === q.canDraw);
+        const evalRes = evaluateUserVertexMarks();
+        const judgeOk = evalRes.allCorrect && (state.selectedCanDraw === q.canDraw);
 
         finalizeQuestionResult({
           points: judgeOk ? 6 : 0,
@@ -2681,8 +2648,8 @@
           drawOk: false,
           title: '本題解析',
           summary: judgeOk
-            ? `奇偶點判斷正確（得 6 分）。`
-            : `正確答案為：奇數點 ${q.oddCount} 個、偶數點 ${q.evenCount} 個（${q.canDraw ? '可以一筆畫' : '無法一筆畫'}）。`,
+            ? `奇偶標記與公式判斷正確（得 6 分）。`
+            : `正確答案為：紅色奇數球 ${q.oddCount} 顆、藍色偶數球 ${q.evenCount} 顆（${q.canDraw ? '可以一筆畫' : '無法一筆畫'}）。`,
           isSuccess: judgeOk
         });
       });
@@ -2702,7 +2669,6 @@
         }
       });
 
-      // Student ID & Name Form Submission
       document.getElementById('btnGenerateCertificate').addEventListener('click', () => {
         const sid = document.getElementById('inputStudentId').value.trim();
         const sname = document.getElementById('inputStudentName').value.trim();
@@ -2722,8 +2688,6 @@
         document.getElementById('studentFormCard').classList.add('hidden');
         document.getElementById('certificateResultCard').classList.remove('hidden');
       });
-
-
 
       document.getElementById('btnDownloadCertificate').addEventListener('click', downloadCertificateImage);
 

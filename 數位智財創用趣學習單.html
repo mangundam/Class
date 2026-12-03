@@ -1059,7 +1059,6 @@
     <div class="ref-text">參考資料：08數位智財創用趣-高中版.pdf (臺北市政府教育局出版)</div>
     <div class="action-bar">
       <button type="button" class="btn-ghost" id="btn-clear-all">清空重寫</button>
-      <button type="button" class="btn-secondary" id="btn-preview">紙本預覽 / 列印</button>
       <button type="button" class="btn-primary" id="btn-download-pdf">下載 PDF 學習單</button>
     </div>
     <div class="status-msg" id="status-msg"></div>
@@ -1690,10 +1689,6 @@
     });
   }
 
-  document.getElementById('btn-preview').addEventListener('click', () => {
-    showNotice('');
-    openPreview();
-  });
 
   document.getElementById('btn-download-pdf').addEventListener('click', () => exportPDF(false));
   document.getElementById('btn-modal-download').addEventListener('click', () => exportPDF(true));

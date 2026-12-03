@@ -1,173 +1,1762 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>數位智財學習單</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <style>
-        /* 針對 A4 單頁窄邊界優化 */
-        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #525659; margin: 0; padding: 0; }
-        .worksheet-container { 
-            background: white; 
-            width: 210mm; 
-            height: 297mm; /* 修正回標準 A4 高度 */
-            margin: 0 auto; 
-            padding: 10mm; /* 窄邊界設定 */
-            box-sizing: border-box;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-        }
-        h1 { text-align: center; color: #2c3e50; font-size: 20pt; margin: 0 0 10px 0; border-bottom: 2px solid #3498db; }
-        .info-section { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11pt; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-        h2 { color: #2980b9; font-size: 14pt; margin: 12px 0 8px 0; border-left: 5px solid #2980b9; padding-left: 8px; }
-        
-        /* 縮緊表格間距 */
-        .match-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5pt; }
-        .match-table td { border: 1px solid #dee2e6; padding: 6px 10px; }
-        .matching-input { width: 45px; padding: 2px; text-align: center; border: 1px solid #3498db; font-weight: bold; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>數位智財與 AI 創作</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --border: #d0d5dd;
+    --border-strong: #1f2937;
+    --text: #111827;
+    --text-muted: #4b5563;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #b91c1c;
+    --radius: 8px;
+  }
 
-        /* 是非題 */
-        .tf-item { margin-bottom: 8px; font-size: 10.5pt; line-height: 1.4; }
-        .options { margin-top: 3px; }
-        .options label { margin-right: 25px; cursor: pointer; }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-        /* 輸入框 */
-        .text-input { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 3px; margin-top: 4px; font-size: 10.5pt; box-sizing: border-box; }
-        .reflection-box { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 3px; font-size: 10.5pt; resize: none; box-sizing: border-box; margin-bottom: 8px; height: 65px; }
-        
-        /* PDF 專用隱藏區塊：合併後的心得 */
-        #combined-reflection { display: none; width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 3px; font-size: 11pt; line-height: 1.8; white-space: pre-wrap; flex-grow: 1; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 20px 14px 48px;
+  }
 
-        .footer-note { font-size: 9pt; color: #7f8c8d; margin-top: auto; text-align: right; border-top: 1px solid #eee; padding-top: 5px; }
-        
-        /* 懸浮按鈕 */
-        .download-btn { 
-            position: fixed; bottom: 120px; right: 20px;
-            background-color: #27ae60; color: white; padding: 12px 25px; 
-            border: none; border-radius: 50px; cursor: pointer; 
-            font-size: 16px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.3); 
-        }
-        @media print { .download-btn { display: none; } }
-    </style>
+  body.exporting-pdf {
+    background-color: #ffffff;
+    padding: 0;
+    margin: 0;
+  }
+
+  .app-container {
+    max-width: 860px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    padding: 28px 32px 34px;
+  }
+
+  /* Header */
+  .sheet-header {
+    border-bottom: 2px solid var(--border-strong);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+  }
+
+  .sheet-title {
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 14px;
+  }
+
+  .student-info {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .info-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-field label {
+    font-weight: 600;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+
+  .info-field input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+
+  .info-field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* Sections */
+  .section {
+    margin-bottom: 28px;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  /* Section 1: Drag / Click Matching */
+  .match-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 110px 1.45fr;
+    align-items: stretch;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .match-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 2;
+  }
+
+  .match-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .match-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.15s, background-color 0.15s;
+    min-height: 56px;
+  }
+
+  .match-card:hover {
+    border-color: var(--accent);
+  }
+
+  .match-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
+  }
+
+  .match-card.connected {
+    border-color: var(--border-strong);
+    background: #f9fafb;
+  }
+
+  .cc-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .match-left .match-text {
+    font-weight: 600;
+    font-size: 0.95rem;
+    flex: 1;
+  }
+
+  .match-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: #fff;
+    flex-shrink: 0;
+  }
+
+  .match-card.connected .match-badge {
+    background: var(--border-strong);
+    color: #fff;
+    border-color: var(--border-strong);
+  }
+
+  .anchor-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--border-strong);
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .match-left .anchor-dot { right: -7px; }
+  .match-right .anchor-dot { left: -7px; }
+
+  .match-card.selected .anchor-dot,
+  .match-card.connected .anchor-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .match-right {
+    font-size: 0.93rem;
+  }
+
+  /* Section 2: True / False */
+  .tf-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tf-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+  }
+
+  .tf-q {
+    font-size: 0.96rem;
+    flex: 1;
+  }
+
+  .tf-options {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .tf-btn {
+    min-width: 78px;
+    padding: 7px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tf-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .tf-btn.active {
+    background: var(--border-strong);
+    border-color: var(--border-strong);
+    color: #fff;
+  }
+
+  /* Section 3: Fill-in-the-blank (Word Bank) */
+  .scenario-box {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 0.96rem;
+  }
+
+  .word-bank {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 11px 12px;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    background: #fafafa;
+    margin-bottom: 14px;
+  }
+
+  .word-chip {
+    padding: 6px 13px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 20px;
+    background: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: grab;
+    user-select: none;
+    transition: all 0.15s;
+  }
+
+  .word-chip:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .word-chip.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .word-chip.used {
+    opacity: 0.32;
+    cursor: default;
+    border-style: dashed;
+    pointer-events: none;
+  }
+
+  .cloze-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .cloze-item {
+    font-size: 0.97rem;
+    line-height: 2.1;
+  }
+
+  .drop-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 128px;
+    height: 31px;
+    padding: 0 10px;
+    margin: 0 4px;
+    border-bottom: 2px solid var(--border-strong);
+    background: #f3f4f6;
+    border-radius: 4px 4px 0 0;
+    font-weight: 700;
+    color: var(--accent);
+    vertical-align: middle;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .drop-slot:hover,
+  .drop-slot.drag-over {
+    background: var(--accent-soft);
+    border-bottom-color: var(--accent);
+  }
+
+  .drop-slot.empty {
+    color: #9ca3af;
+    font-weight: 400;
+    font-size: 0.84rem;
+  }
+
+  .drop-slot.filled {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  /* Section 4: Guided Reflections */
+  .reflect-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .reflect-item label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.96rem;
+    margin-bottom: 7px;
+  }
+
+  .guide-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .guide-tag {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-right: 2px;
+  }
+
+  .guide-chip {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #f9fafb;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .guide-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .guide-chip.inserted {
+    border-color: var(--border-strong);
+    background: var(--border-strong);
+    color: #fff;
+  }
+
+  .reflect-item textarea {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    resize: vertical;
+  }
+
+  .reflect-item textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fcfdff;
+  }
+
+  /* Footer & Actions */
+  .sheet-footer {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .ref-text {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .action-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    background: var(--border-strong);
+    color: #fff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 7px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .btn-primary:hover {
+    background: #000;
+  }
+
+  .btn-secondary {
+    background: #fff;
+    color: var(--text);
+    border: 1.5px solid var(--border-strong);
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover {
+    background: #f3f4f6;
+  }
+
+  .status-msg {
+    width: 100%;
+    font-size: 0.88rem;
+    color: var(--danger);
+    display: none;
+    margin-top: 4px;
+  }
+
+  /* =========================================================
+     A4 PAPER WORKSHEET TEMPLATE (Fixed 794px width, Table/Flex)
+     ========================================================= */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.72);
+    z-index: 9999;
+    overflow-y: auto;
+    padding: 24px 12px 48px;
+  }
+
+  .modal-overlay.open {
+    display: block;
+  }
+
+  /* Export mode: place paper in clean normal document flow at (0,0) */
+  .modal-overlay.export-stage {
+    display: block;
+    position: static;
+    background: #ffffff;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .modal-overlay.export-stage .modal-toolbar {
+    display: none;
+  }
+
+  .modal-overlay.export-stage .paper-sheet {
+    box-shadow: none;
+    margin: 0;
+  }
+
+  .modal-toolbar {
+    width: 794px;
+    max-width: 100%;
+    margin: 0 auto 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .modal-toolbar-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .paper-sheet {
+    width: 794px;
+    margin: 0 auto;
+    background: #ffffff;
+    color: #000000;
+    padding: 34px 44px 28px;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .paper-header {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+
+  .paper-header h1 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .paper-meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .paper-meta-table td {
+    width: 33.33%;
+    text-align: center;
+  }
+
+  .paper-meta-val {
+    display: inline-block;
+    min-width: 108px;
+    border-bottom: 1px solid #000;
+    text-align: center;
+    padding: 0 6px;
+    font-weight: 600;
+  }
+
+  .paper-sec {
+    margin-bottom: 15px;
+  }
+
+  .paper-sec-title {
+    font-size: 14px;
+    font-weight: 700;
+    border-left: 4px solid #000;
+    padding-left: 8px;
+    margin-bottom: 8px;
+  }
+
+  /* Paper Part 1: Table + Canvas overlay for 100% html2canvas fidelity */
+  .paper-match-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .paper-match-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .paper-match-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 7px;
+    table-layout: fixed;
+  }
+
+  .paper-match-table td {
+    vertical-align: middle;
+  }
+
+  .pm-col-left { width: 230px; }
+  .pm-col-gap  { width: 100px; }
+  .pm-col-right { width: auto; }
+
+  .paper-match-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid #333;
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-size: 12.4px;
+    min-height: 34px;
+    background: #fff;
+  }
+
+  .paper-match-box .cc-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .paper-match-ans {
+    font-weight: 700;
+    margin-left: auto;
+    font-size: 12.4px;
+  }
+
+  /* Paper Part 2 */
+  .paper-tf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.6px;
+  }
+
+  .paper-tf-table td {
+    padding: 5px 6px;
+    border-bottom: 1px dotted #999;
+    vertical-align: middle;
+  }
+
+  .paper-tf-mark {
+    width: 122px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .paper-choice {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 12px;
+    margin-left: 4px;
+  }
+
+  .paper-choice.chosen {
+    border: 1.6px solid #000;
+    font-weight: 700;
+    background: #efefef;
+  }
+
+  /* Paper Part 3 */
+  .paper-scenario {
+    font-size: 12.6px;
+    background: #f7f7f7;
+    border: 1px solid #bbb;
+    padding: 6px 10px;
+    margin-bottom: 7px;
+  }
+
+  .paper-cloze {
+    font-size: 12.8px;
+    line-height: 1.85;
+    margin-bottom: 4px;
+  }
+
+  .paper-blank {
+    display: inline-block;
+    min-width: 112px;
+    border-bottom: 1.5px solid #000;
+    text-align: center;
+    font-weight: 700;
+    padding: 0 6px;
+    margin: 0 3px;
+  }
+
+  /* Paper Part 4 */
+  .paper-reflect-item {
+    margin-bottom: 9px;
+  }
+
+  .paper-reflect-q {
+    font-size: 12.8px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .paper-reflect-a {
+    font-size: 12.5px;
+    min-height: 58px;
+    border: 1px solid #666;
+    border-radius: 3px;
+    padding: 6px 9px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.55;
+    background: #ffffff;
+  }
+
+  .paper-footer {
+    margin-top: 12px;
+    padding-top: 7px;
+    border-top: 1px solid #999;
+    font-size: 11px;
+    color: #444;
+    text-align: right;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .app-container {
+      padding: 18px 14px 28px;
+    }
+    .student-info {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .match-board {
+      grid-template-columns: 1fr 44px 1.25fr;
+    }
+    .match-card {
+      padding: 8px 9px;
+      font-size: 0.84rem;
+    }
+    .match-left .match-text {
+      font-size: 0.84rem;
+    }
+    .tf-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+  }
+
+  /* Native Print */
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    body {
+      background: #fff;
+      padding: 0;
+    }
+    .app-container,
+    .modal-toolbar {
+      display: none !important;
+    }
+    .modal-overlay {
+      display: block !important;
+      position: static !important;
+      background: none !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .paper-sheet {
+      box-shadow: none !important;
+      margin: 0 auto !important;
+      width: 794px !important;
+      padding: 34px 44px 28px !important;
+    }
+  }
+</style>
 </head>
 <body>
 
-<div id="worksheet-content" class="worksheet-container">
-    <h1>數位智財與 AI 創作</h1>
-    
-    <div class="info-section">
-        <span>姓名：<input type="text" style="width: 100px; border:none; border-bottom:1px solid #000;"></span>
-        <span>班級：<input type="text" style="width: 80px; border:none; border-bottom:1px solid #000;"></span>
-        <span>座號：<input type="text" style="width: 50px; border:none; border-bottom:1px solid #000;"></span>
+<div class="app-container" id="interactive-app">
+  <header class="sheet-header">
+    <h1 class="sheet-title">數位智財與 AI 創作</h1>
+    <div class="student-info">
+      <div class="info-field">
+        <label for="stu-class">班級</label>
+        <input type="text" id="stu-class" placeholder="">
+      </div>
+      <div class="info-field">
+        <label for="stu-num">座號</label>
+        <input type="text" id="stu-num" placeholder="">
+      </div>
+      <div class="info-field">
+        <label for="stu-name">姓名</label>
+        <input type="text" id="stu-name" placeholder="">
+      </div>
+    </div>
+  </header>
+
+  <!-- Section 1: Matching -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">一、認識標章（拖移或點擊連線）</h2>
+      <button type="button" class="btn-ghost" id="btn-reset-match">清除連線</button>
     </div>
 
-    <h2>一、 認識標章 (填入對應字母)</h2>
-    <table class="match-table">
-        <tr>
-            <td width="42%">(1) 人形 (BY) <input type="text" class="matching-input"></td>
-            <td width="58%">A. <strong>禁止改作</strong>：不可隨意變更作品內容</td>
-        </tr>
-        <tr>
-            <td>(2) 錢幣斜線 (NC) <input type="text" class="matching-input"></td>
-            <td>B. <strong>姓名標示</strong>：必須註明創作者姓名</td>
-        </tr>
-        <tr>
-            <td>(3) 等號 (ND) <input type="text" class="matching-input"></td>
-            <td>C. <strong>非商業性</strong>：不可作為賺錢使用</td>
-        </tr>
-        <tr>
-            <td>(4) 循環箭頭 (SA) <input type="text" class="matching-input"></td>
-            <td>D. <strong>相同方式分享</strong>：改作後須用原條款分享</td>
-        </tr>
-    </table>
+    <div class="match-board" id="match-board">
+      <svg class="match-svg" id="match-svg"></svg>
 
-    <h2>二、 智慧財產小常識 (是非題)</h2>
-    <div class="tf-item">
-        1. 在台灣，作品完成即享有保護，期限一般為作者逝世後 50 年。
-        <div class="options"><label><input type="radio" name="tf1"> ○ 正確</label><label><input type="radio" name="tf1"> × 錯誤</label></div>
+      <div class="match-col" id="match-left-col">
+        <div class="match-card match-left" data-left="1">
+          <svg class="cc-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="#111" stroke-width="4"/>
+            <circle cx="32" cy="18" r="6" fill="#111"/>
+            <path d="M22 29c0-2.5 2-4 5-4h10c3 0 5 1.5 5 4v14h-4v12H26V43h-4V29z" fill="#111"/>
+          </svg>
+          <span class="match-text">(1) 人形 (BY)</span>
+          <span class="match-badge" id="badge-1">-</span>
+          <span class="anchor-dot"></span>
+        </div>
+
+        <div class="match-card match-left" data-left="2">
+          <svg class="cc-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="#111" stroke-width="4"/>
+            <text x="32" y="42" text-anchor="middle" font-size="30" font-weight="700" fill="#111" font-family="sans-serif">$</text>
+            <line x1="13" y1="15" x2="51" y2="49" stroke="#111" stroke-width="4.5"/>
+          </svg>
+          <span class="match-text">(2) 錢幣斜線 (NC)</span>
+          <span class="match-badge" id="badge-2">-</span>
+          <span class="anchor-dot"></span>
+        </div>
+
+        <div class="match-card match-left" data-left="3">
+          <svg class="cc-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="#111" stroke-width="4"/>
+            <rect x="18" y="23" width="28" height="6" fill="#111"/>
+            <rect x="18" y="35" width="28" height="6" fill="#111"/>
+          </svg>
+          <span class="match-text">(3) 等號 (ND)</span>
+          <span class="match-badge" id="badge-3">-</span>
+          <span class="anchor-dot"></span>
+        </div>
+
+        <div class="match-card match-left" data-left="4">
+          <svg class="cc-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="#111" stroke-width="4"/>
+            <path d="M44 32a12 12 0 1 1-4.2-9.1" fill="none" stroke="#111" stroke-width="4.5" stroke-linecap="round"/>
+            <polygon points="41,14 48,26 35,25" fill="#111"/>
+          </svg>
+          <span class="match-text">(4) 循環箭頭 (SA)</span>
+          <span class="match-badge" id="badge-4">-</span>
+          <span class="anchor-dot"></span>
+        </div>
+      </div>
+
+      <div></div>
+
+      <div class="match-col" id="match-right-col">
+        <div class="match-card match-right" data-right="A">
+          <span class="anchor-dot"></span>
+          <span><strong>A. 禁止改作</strong>：不可隨意變更作品內容</span>
+        </div>
+        <div class="match-card match-right" data-right="B">
+          <span class="anchor-dot"></span>
+          <span><strong>B. 姓名標示</strong>：必須註明創作者姓名</span>
+        </div>
+        <div class="match-card match-right" data-right="C">
+          <span class="anchor-dot"></span>
+          <span><strong>C. 非商業性</strong>：不可作為賺錢使用</span>
+        </div>
+        <div class="match-card match-right" data-right="D">
+          <span class="anchor-dot"></span>
+          <span><strong>D. 相同方式分享</strong>：改作後須用原條款分享</span>
+        </div>
+      </div>
     </div>
-    <div class="tf-item">
-        2. 只要是標示「免費」的圖片，使用時就絕對不會有侵權法律風險。
-        <div class="options"><label><input type="radio" name="tf2"> ○ 正確</label><label><input type="radio" name="tf2"> × 錯誤</label></div>
+  </section>
+
+  <!-- Section 2: True / False -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">二、智慧財產小常識（是非題）</h2>
     </div>
-    <div class="tf-item">
-        3. 單純用 AI 生成圖片，這種隨機運算結果目前難以享有著作權。
-        <div class="options"><label><input type="radio" name="tf3"> ○ 正確</label><label><input type="radio" name="tf3"> × 錯誤</label></div>
+    <div class="tf-list" id="tf-list">
+      <div class="tf-item" data-tf="1">
+        <div class="tf-q">1. 在台灣，作品完成即享有保護，期限一般為作者逝世後 50 年。</div>
+        <div class="tf-options">
+          <button type="button" class="tf-btn" data-val="O">○ 正確</button>
+          <button type="button" class="tf-btn" data-val="X">× 錯誤</button>
+        </div>
+      </div>
+      <div class="tf-item" data-tf="2">
+        <div class="tf-q">2. 只要是標示「免費」的圖片，使用時就絕對不會有侵權法律風險。</div>
+        <div class="tf-options">
+          <button type="button" class="tf-btn" data-val="O">○ 正確</button>
+          <button type="button" class="tf-btn" data-val="X">× 錯誤</button>
+        </div>
+      </div>
+      <div class="tf-item" data-tf="3">
+        <div class="tf-q">3. 單純用 AI 生成圖片，這種隨機運算結果目前難以享有著作權。</div>
+        <div class="tf-options">
+          <button type="button" class="tf-btn" data-val="O">○ 正確</button>
+          <button type="button" class="tf-btn" data-val="X">× 錯誤</button>
+        </div>
+      </div>
+      <div class="tf-item" data-tf="4">
+        <div class="tf-q">4. 使用 AI 工具時應誠實揭露，並對 AI 產生的內容負責。</div>
+        <div class="tf-options">
+          <button type="button" class="tf-btn" data-val="O">○ 正確</button>
+          <button type="button" class="tf-btn" data-val="X">× 錯誤</button>
+        </div>
+      </div>
     </div>
-    <div class="tf-item">
-        4. 使用 AI 工具時應誠實揭露，並對 AI 產生的內容負責。
-        <div class="options"><label><input type="radio" name="tf4"> ○ 正確</label><label><input type="radio" name="tf4"> × 錯誤</label></div>
+  </section>
+
+  <!-- Section 3: Scenario Cloze (Word Bank) -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">三、生活情境題（拖曳或點選詞彙填入）</h2>
+      <button type="button" class="btn-ghost" id="btn-reset-cloze">重設填空</button>
     </div>
 
-    <h2>三、 生活情境題</h2>
-    <p style="font-size: 10.5pt; margin: 0;"><strong>情境：</strong>小華在報告中想用一張標註 <strong>CC BY-NC</strong> 的風景照。</p>
-    <div>
-        <p style="margin: 5px 0;">1. 小華把這張照片放進「非營利」的期末報告會違法嗎？為何？</p>
-        <input type="text" class="text-input">
-    </div>
-    <div>
-        <p style="margin: 5px 0;">2. 合法使用此照片，他「至少」要在照片旁標註什麼？</p>
-        <input type="text" class="text-input">
+    <div class="scenario-box">
+      <strong>情境：</strong>小華在報告中想用一張標註 <strong>CC BY-NC</strong> 的風景照。
     </div>
 
-    <h2>四、 學習心得與省思</h2>
-    <div id="reflection-guide-container" style="font-size: 10.5pt;">
-        <p style="margin: 5px 0;">1. 未來在網路上下載素材製作報告時，你會如何確認該素材是否能合法使用？</p>
-        <textarea class="reflection-box" id="ref1" placeholder="請回答100字以上(約兩行)..."></textarea>
-        
-        <p style="margin: 5px 0;">2. 當 AI 幫你產出內容時，你認為為什麼「正確引註 AI 來源」對數位誠信很重要？</p>
-        <textarea class="reflection-box" id="ref2" placeholder="請回答100字以上(約兩行)..."></textarea>
-        
-        <p style="margin: 5px 0;">3. 根據愛因斯坦「回饋世界」的觀點，你願意將創作分享給他人嗎？為什麼？</p>
-        <textarea class="reflection-box" id="ref3" placeholder="請回答100字以上(約兩行)..."></textarea>
+    <div class="word-bank" id="word-bank">
+      <div class="word-chip" draggable="true" data-word="不會違法">不會違法</div>
+      <div class="word-chip" draggable="true" data-word="會違法">會違法</div>
+      <div class="word-chip" draggable="true" data-word="非商業性 (NC)">非商業性 (NC)</div>
+      <div class="word-chip" draggable="true" data-word="禁止改作 (ND)">禁止改作 (ND)</div>
+      <div class="word-chip" draggable="true" data-word="相同方式分享 (SA)">相同方式分享 (SA)</div>
+      <div class="word-chip" draggable="true" data-word="創作者姓名">創作者姓名</div>
+      <div class="word-chip" draggable="true" data-word="授權條款 (CC BY-NC)">授權條款 (CC BY-NC)</div>
+      <div class="word-chip" draggable="true" data-word="下載日期與時間">下載日期與時間</div>
     </div>
 
-    <div id="combined-reflection"></div>
-
-    <div class="footer-note">
-        參考資料：08數位智財創用趣-高中版.pdf (臺北市政府教育局出版)
+    <div class="cloze-list">
+      <div class="cloze-item">
+        1. 小華把這張照片放進「非營利」的期末報告
+        <span class="drop-slot empty" data-slot="1">請放入詞彙</span>，因為標章中的
+        <span class="drop-slot empty" data-slot="2">請放入詞彙</span> 規定作品不可作為商業營利使用，而課堂報告屬於非營利教育用途。
+      </div>
+      <div class="cloze-item">
+        2. 為了合法使用此照片，依「姓名標示 (BY)」原則，小華至少要在照片旁標註
+        <span class="drop-slot empty" data-slot="3">請放入詞彙</span> 與
+        <span class="drop-slot empty" data-slot="4">請放入詞彙</span>（或註明原作品出處連結）。
+      </div>
     </div>
+  </section>
+
+  <!-- Section 4: Guided Reflections -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">四、學習心得與省思</h2>
+    </div>
+    <div class="reflect-list">
+      <div class="reflect-item">
+        <label for="ref-1">1. 未來在網路上下載素材製作報告時，你會如何確認該素材是否能合法使用？</label>
+        <div class="guide-bar" data-target="1">
+          <span class="guide-tag">思考引導：</span>
+          <button type="button" class="guide-chip" data-text="我會先檢查素材是否標示創用 CC 授權標章，">檢查創用 CC 標章</button>
+          <button type="button" class="guide-chip" data-text="確認授權範圍是否允許非商業使用或改作，">確認使用與改作限制</button>
+          <button type="button" class="guide-chip" data-text="仔細閱讀網站的版權與授權說明，">查詢網站授權條款</button>
+          <button type="button" class="guide-chip" data-text="並於報告中註明原作者姓名與出處連結。">註明作者與出處</button>
+        </div>
+        <textarea id="ref-1" placeholder="可點選上方思考引導開始作答，再補充自己的想法..."></textarea>
+      </div>
+
+      <div class="reflect-item">
+        <label for="ref-2">2. 當 AI 幫你產出內容時，你認為為什麼「正確引註 AI 來源」對數位誠信很重要？</label>
+        <div class="guide-bar" data-target="2">
+          <span class="guide-tag">思考引導：</span>
+          <button type="button" class="guide-chip" data-text="誠實揭露 AI 協助的部分，能展現作品的真實性，">誠實揭露創作過程</button>
+          <button type="button" class="guide-chip" data-text="避免將 AI 生成內容冒充原創而產生抄襲爭議，">避免抄襲與誤導</button>
+          <button type="button" class="guide-chip" data-text="讓讀者了解資訊來源，方便查證內容是否正確，">方便查證資料真偽</button>
+          <button type="button" class="guide-chip" data-text="同時提醒自己必須查核並對最終內容負責。">對產出內容負責</button>
+        </div>
+        <textarea id="ref-2" placeholder="可點選上方思考引導開始作答，再補充自己的想法..."></textarea>
+      </div>
+
+      <div class="reflect-item">
+        <label for="ref-3">3. 根據愛因斯坦「回饋世界」的觀點，你願意將創作分享給他人嗎？為什麼？</label>
+        <div class="guide-bar" data-target="3">
+          <span class="guide-tag">思考引導：</span>
+          <button type="button" class="guide-chip" data-text="我願意分享創作，因為知識與創意在交流中能產生更多價值，">願意，促進知識交流</button>
+          <button type="button" class="guide-chip" data-text="我願意搭配創用 CC 標章（如 BY-NC）分享，兼顧分享與權益，">願意，搭配創用 CC 保護</button>
+          <button type="button" class="guide-chip" data-text="平常我也受惠於網路上的公開資源，希望能回饋大家，">回饋曾受惠的資源</button>
+          <button type="button" class="guide-chip" data-text="我會視作品性質決定開放程度，避免作品遭到不當使用。">視作品性質決定</button>
+        </div>
+        <textarea id="ref-3" placeholder="可點選上方思考引導開始作答，再補充自己的想法..."></textarea>
+      </div>
+    </div>
+  </section>
+
+  <footer class="sheet-footer">
+    <div class="ref-text">參考資料：08數位智財創用趣-高中版.pdf (臺北市政府教育局出版)</div>
+    <div class="action-bar">
+      <button type="button" class="btn-ghost" id="btn-clear-all">清空重寫</button>
+      <button type="button" class="btn-secondary" id="btn-preview">紙本預覽 / 列印</button>
+      <button type="button" class="btn-primary" id="btn-download-pdf">下載 PDF 學習單</button>
+    </div>
+    <div class="status-msg" id="status-msg"></div>
+  </footer>
 </div>
 
-<button class="download-btn" onclick="saveAsPDF()">下載 PDF 學習單</button>
+<!-- A4 Paper Preview & Export Stage -->
+<div class="modal-overlay" id="preview-modal">
+  <div class="modal-toolbar">
+    <div class="modal-toolbar-title">A4 紙本學習單預覽</div>
+    <div class="action-bar">
+      <button type="button" class="btn-secondary" id="btn-modal-print">瀏覽器列印 / 另存 PDF</button>
+      <button type="button" class="btn-primary" id="btn-modal-download">直接下載 PDF</button>
+      <button type="button" class="btn-ghost" id="btn-modal-close">返回編輯</button>
+    </div>
+  </div>
+
+  <div class="paper-sheet" id="paper-sheet">
+    <div class="paper-header">
+      <h1>數位智財與 AI 創作 學習單</h1>
+      <table class="paper-meta-table">
+        <tr>
+          <td>班級：<span class="paper-meta-val" id="p-class"></span></td>
+          <td>座號：<span class="paper-meta-val" id="p-num"></span></td>
+          <td>姓名：<span class="paper-meta-val" id="p-name"></span></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="paper-sec">
+      <div class="paper-sec-title">一、認識標章（連線配對）</div>
+      <div class="paper-match-wrap" id="paper-match-wrap">
+        <canvas class="paper-match-canvas" id="paper-match-canvas"></canvas>
+        <table class="paper-match-table">
+          <tr>
+            <td class="pm-col-left">
+              <div class="paper-match-box" data-pleft="1">
+                <svg class="cc-icon" width="20" height="20" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#000" stroke-width="4"/><circle cx="32" cy="18" r="6" fill="#000"/><path d="M22 29c0-2.5 2-4 5-4h10c3 0 5 1.5 5 4v14h-4v12H26V43h-4V29z" fill="#000"/></svg>
+                <span>(1) 人形 (BY)</span>
+                <span class="paper-match-ans" id="p-ans-1">(　)</span>
+              </div>
+            </td>
+            <td class="pm-col-gap"></td>
+            <td class="pm-col-right">
+              <div class="paper-match-box" data-pright="A">
+                <span><strong>A. 禁止改作</strong>：不可隨意變更作品內容</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="pm-col-left">
+              <div class="paper-match-box" data-pleft="2">
+                <svg class="cc-icon" width="20" height="20" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#000" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="700" fill="#000" font-family="sans-serif">$</text><line x1="13" y1="15" x2="51" y2="49" stroke="#000" stroke-width="4.5"/></svg>
+                <span>(2) 錢幣斜線 (NC)</span>
+                <span class="paper-match-ans" id="p-ans-2">(　)</span>
+              </div>
+            </td>
+            <td class="pm-col-gap"></td>
+            <td class="pm-col-right">
+              <div class="paper-match-box" data-pright="B">
+                <span><strong>B. 姓名標示</strong>：必須註明創作者姓名</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="pm-col-left">
+              <div class="paper-match-box" data-pleft="3">
+                <svg class="cc-icon" width="20" height="20" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#000" stroke-width="4"/><rect x="18" y="23" width="28" height="6" fill="#000"/><rect x="18" y="35" width="28" height="6" fill="#000"/></svg>
+                <span>(3) 等號 (ND)</span>
+                <span class="paper-match-ans" id="p-ans-3">(　)</span>
+              </div>
+            </td>
+            <td class="pm-col-gap"></td>
+            <td class="pm-col-right">
+              <div class="paper-match-box" data-pright="C">
+                <span><strong>C. 非商業性</strong>：不可作為賺錢使用</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="pm-col-left">
+              <div class="paper-match-box" data-pleft="4">
+                <svg class="cc-icon" width="20" height="20" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#000" stroke-width="4"/><path d="M44 32a12 12 0 1 1-4.2-9.1" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round"/><polygon points="41,14 48,26 35,25" fill="#000"/></svg>
+                <span>(4) 循環箭頭 (SA)</span>
+                <span class="paper-match-ans" id="p-ans-4">(　)</span>
+              </div>
+            </td>
+            <td class="pm-col-gap"></td>
+            <td class="pm-col-right">
+              <div class="paper-match-box" data-pright="D">
+                <span><strong>D. 相同方式分享</strong>：改作後須用原條款分享</span>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="paper-sec">
+      <div class="paper-sec-title">二、智慧財產小常識（是非題）</div>
+      <table class="paper-tf-table">
+        <tr>
+          <td>1. 在台灣，作品完成即享有保護，期限一般為作者逝世後 50 年。</td>
+          <td class="paper-tf-mark"><span class="paper-choice" id="p-tf-1-O">○ 正確</span><span class="paper-choice" id="p-tf-1-X">× 錯誤</span></td>
+        </tr>
+        <tr>
+          <td>2. 只要是標示「免費」的圖片，使用時就絕對不會有侵權法律風險。</td>
+          <td class="paper-tf-mark"><span class="paper-choice" id="p-tf-2-O">○ 正確</span><span class="paper-choice" id="p-tf-2-X">× 錯誤</span></td>
+        </tr>
+        <tr>
+          <td>3. 單純用 AI 生成圖片，這種隨機運算結果目前難以享有著作權。</td>
+          <td class="paper-tf-mark"><span class="paper-choice" id="p-tf-3-O">○ 正確</span><span class="paper-choice" id="p-tf-3-X">× 錯誤</span></td>
+        </tr>
+        <tr>
+          <td>4. 使用 AI 工具時應誠實揭露，並對 AI 產生的內容負責。</td>
+          <td class="paper-tf-mark"><span class="paper-choice" id="p-tf-4-O">○ 正確</span><span class="paper-choice" id="p-tf-4-X">× 錯誤</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="paper-sec">
+      <div class="paper-sec-title">三、生活情境題（填空作答）</div>
+      <div class="paper-scenario"><strong>情境：</strong>小華在報告中想用一張標註 <strong>CC BY-NC</strong> 的風景照。</div>
+      <div class="paper-cloze">
+        1. 小華把這張照片放進「非營利」的期末報告 <span class="paper-blank" id="p-slot-1"></span>，因為標章中的 <span class="paper-blank" id="p-slot-2"></span> 規定作品不可作為商業營利使用，而課堂報告屬於非營利教育用途。
+      </div>
+      <div class="paper-cloze">
+        2. 為了合法使用此照片，依「姓名標示 (BY)」原則，小華至少要在照片旁標註 <span class="paper-blank" id="p-slot-3"></span> 與 <span class="paper-blank" id="p-slot-4"></span>（或註明原作品出處連結）。
+      </div>
+    </div>
+
+    <div class="paper-sec">
+      <div class="paper-sec-title">四、學習心得與省思</div>
+      <div class="paper-reflect-item">
+        <div class="paper-reflect-q">1. 未來在網路上下載素材製作報告時，你會如何確認該素材是否能合法使用？</div>
+        <div class="paper-reflect-a" id="p-ref-1"></div>
+      </div>
+      <div class="paper-reflect-item">
+        <div class="paper-reflect-q">2. 當 AI 幫你產出內容時，你認為為什麼「正確引註 AI 來源」對數位誠信很重要？</div>
+        <div class="paper-reflect-a" id="p-ref-2"></div>
+      </div>
+      <div class="paper-reflect-item">
+        <div class="paper-reflect-q">3. 根據愛因斯坦「回饋世界」的觀點，你願意將創作分享給他人嗎？為什麼？</div>
+        <div class="paper-reflect-a" id="p-ref-3"></div>
+      </div>
+    </div>
+
+    <div class="paper-footer">
+      參考資料：08數位智財創用趣-高中版.pdf (臺北市政府教育局出版)
+    </div>
+  </div>
+</div>
 
 <script>
-    function saveAsPDF() {
-        const guideContainer = document.getElementById('reflection-guide-container');
-        const combinedBox = document.getElementById('combined-reflection');
-        
-        // 取得三個框的內容
-        const r1 = document.getElementById('ref1').value;
-        const r2 = document.getElementById('ref2').value;
-        const r3 = document.getElementById('ref3').value;
+(function() {
+  const STORAGE_KEY = 'ip_worksheet_v3_state';
 
-        // 合併內容，純換行，不增加額外文字
-        const combinedText = `${r1}\n\n${r2}\n\n${r3}`;
+  const state = {
+    stuClass: '',
+    stuNum: '',
+    stuName: '',
+    matches: {},
+    tf: {},
+    slots: {},
+    ref: { '1': '', '2': '', '3': '' }
+  };
 
-        // 將合併後的文字放入區塊，並切換顯示狀態
-        combinedBox.innerText = combinedText;
-        combinedBox.style.display = 'block';
-        guideContainer.style.display = 'none';
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
 
-        const element = document.getElementById('worksheet-content');
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      Object.assign(state, parsed);
+      state.matches = parsed.matches || {};
+      state.tf = parsed.tf || {};
+      state.slots = parsed.slots || {};
+      state.ref = Object.assign({ '1': '', '2': '', '3': '' }, parsed.ref || {});
+    } catch (e) {}
+  }
+
+  /* ---------------- Student Info ---------------- */
+  const elClass = document.getElementById('stu-class');
+  const elNum = document.getElementById('stu-num');
+  const elName = document.getElementById('stu-name');
+
+  [[elClass, 'stuClass'], [elNum, 'stuNum'], [elName, 'stuName']].forEach(([el, key]) => {
+    el.addEventListener('input', () => {
+      state[key] = el.value.trim();
+      saveState();
+    });
+  });
+
+  /* ---------------- Section 1: Drag & Click Matching ---------------- */
+  const matchBoard = document.getElementById('match-board');
+  const matchSvg = document.getElementById('match-svg');
+  const leftCards = Array.from(document.querySelectorAll('.match-left'));
+  const rightCards = Array.from(document.querySelectorAll('.match-right'));
+
+  let selectedLeft = null;
+  let draggingLeft = null;
+  let dragPointer = null;
+
+  function getAnchorPos(card, container, side) {
+    const cRect = container.getBoundingClientRect();
+    const r = card.getBoundingClientRect();
+    return {
+      x: (side === 'left' ? r.right : r.left) - cRect.left,
+      y: r.top + r.height / 2 - cRect.top
+    };
+  }
+
+  function renderMatchLines() {
+    matchSvg.innerHTML = '';
+    const lineColors = { '1': '#1d4ed8', '2': '#047857', '3': '#b45309', '4': '#6d28d9' };
+
+    leftCards.forEach(lc => {
+      const lid = lc.dataset.left;
+      const rid = state.matches[lid];
+      const badge = document.getElementById('badge-' + lid);
+      lc.classList.toggle('connected', Boolean(rid));
+      lc.classList.toggle('selected', selectedLeft === lid);
+      badge.textContent = rid || '-';
+    });
+
+    const connectedRights = new Set(Object.values(state.matches));
+    rightCards.forEach(rc => {
+      rc.classList.toggle('connected', connectedRights.has(rc.dataset.right));
+    });
+
+    Object.entries(state.matches).forEach(([lid, rid]) => {
+      const lc = document.querySelector(`.match-left[data-left="${lid}"]`);
+      const rc = document.querySelector(`.match-right[data-right="${rid}"]`);
+      if (!lc || !rc) return;
+      const p1 = getAnchorPos(lc, matchBoard, 'left');
+      const p2 = getAnchorPos(rc, matchBoard, 'right');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const midX = (p1.x + p2.x) / 2;
+      path.setAttribute('d', `M ${p1.x} ${p1.y} C ${midX} ${p1.y}, ${midX} ${p2.y}, ${p2.x} ${p2.y}`);
+      path.setAttribute('stroke', lineColors[lid] || '#111');
+      path.setAttribute('stroke-width', '2.8');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke-linecap', 'round');
+      matchSvg.appendChild(path);
+    });
+
+    if (draggingLeft && dragPointer) {
+      const lc = document.querySelector(`.match-left[data-left="${draggingLeft}"]`);
+      if (lc) {
+        const p1 = getAnchorPos(lc, matchBoard, 'left');
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', p1.x);
+        line.setAttribute('y1', p1.y);
+        line.setAttribute('x2', dragPointer.x);
+        line.setAttribute('y2', dragPointer.y);
+        line.setAttribute('stroke', '#1d4ed8');
+        line.setAttribute('stroke-width', '2.5');
+        line.setAttribute('stroke-dasharray', '6 4');
+        matchSvg.appendChild(line);
+      }
+    }
+  }
+
+  function connectPair(lid, rid) {
+    Object.keys(state.matches).forEach(k => {
+      if (state.matches[k] === rid) delete state.matches[k];
+    });
+    state.matches[lid] = rid;
+    selectedLeft = null;
+    saveState();
+    renderMatchLines();
+  }
+
+  leftCards.forEach(lc => {
+    const lid = lc.dataset.left;
+    lc.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      draggingLeft = lid;
+      selectedLeft = lid;
+      const bRect = matchBoard.getBoundingClientRect();
+      dragPointer = { x: e.clientX - bRect.left, y: e.clientY - bRect.top };
+      renderMatchLines();
+    });
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!draggingLeft) return;
+    const bRect = matchBoard.getBoundingClientRect();
+    dragPointer = { x: e.clientX - bRect.left, y: e.clientY - bRect.top };
+    renderMatchLines();
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!draggingLeft) return;
+    const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+    const rightCard = targetEl ? targetEl.closest('.match-right') : null;
+    if (rightCard) {
+      connectPair(draggingLeft, rightCard.dataset.right);
+    }
+    draggingLeft = null;
+    dragPointer = null;
+    renderMatchLines();
+  });
+
+  rightCards.forEach(rc => {
+    rc.addEventListener('click', () => {
+      if (selectedLeft) connectPair(selectedLeft, rc.dataset.right);
+    });
+  });
+
+  document.getElementById('btn-reset-match').addEventListener('click', () => {
+    state.matches = {};
+    selectedLeft = null;
+    saveState();
+    renderMatchLines();
+  });
+
+  window.addEventListener('resize', renderMatchLines);
+
+  /* ---------------- Section 2: True / False ---------------- */
+  function renderTF() {
+    document.querySelectorAll('.tf-item').forEach(item => {
+      const qid = item.dataset.tf;
+      const val = state.tf[qid];
+      item.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.val === val);
+      });
+    });
+  }
+
+  document.querySelectorAll('.tf-item').forEach(item => {
+    const qid = item.dataset.tf;
+    item.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tf[qid] = btn.dataset.val;
+        saveState();
+        renderTF();
+      });
+    });
+  });
+
+  /* ---------------- Section 3: Word Bank Cloze ---------------- */
+  const chips = Array.from(document.querySelectorAll('.word-chip'));
+  const slots = Array.from(document.querySelectorAll('.drop-slot'));
+  let selectedWord = null;
+
+  function renderCloze() {
+    const usedWords = new Set(Object.values(state.slots));
+    chips.forEach(chip => {
+      const w = chip.dataset.word;
+      chip.classList.toggle('used', usedWords.has(w));
+      chip.classList.toggle('selected', selectedWord === w && !usedWords.has(w));
+    });
+
+    slots.forEach(slot => {
+      const sid = slot.dataset.slot;
+      const w = state.slots[sid];
+      if (w) {
+        slot.textContent = w;
+        slot.classList.remove('empty');
+        slot.classList.add('filled');
+      } else {
+        slot.textContent = '請放入詞彙';
+        slot.classList.add('empty');
+        slot.classList.remove('filled');
+      }
+    });
+  }
+
+  function assignWordToSlot(word, sid) {
+    if (!word) return;
+    Object.keys(state.slots).forEach(k => {
+      if (state.slots[k] === word) delete state.slots[k];
+    });
+    state.slots[sid] = word;
+    selectedWord = null;
+    saveState();
+    renderCloze();
+  }
+
+  chips.forEach(chip => {
+    const word = chip.dataset.word;
+    chip.addEventListener('click', () => {
+      if (chip.classList.contains('used')) return;
+      selectedWord = (selectedWord === word) ? null : word;
+      renderCloze();
+    });
+    chip.addEventListener('dragstart', e => {
+      if (chip.classList.contains('used')) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.setData('text/plain', word);
+      selectedWord = word;
+    });
+  });
+
+  slots.forEach(slot => {
+    const sid = slot.dataset.slot;
+    slot.addEventListener('click', () => {
+      if (selectedWord) {
+        assignWordToSlot(selectedWord, sid);
+      } else if (state.slots[sid]) {
+        delete state.slots[sid];
+        saveState();
+        renderCloze();
+      }
+    });
+    slot.addEventListener('dragover', e => {
+      e.preventDefault();
+      slot.classList.add('drag-over');
+    });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault();
+      slot.classList.remove('drag-over');
+      const word = e.dataTransfer.getData('text/plain') || selectedWord;
+      assignWordToSlot(word, sid);
+    });
+  });
+
+  document.getElementById('btn-reset-cloze').addEventListener('click', () => {
+    state.slots = {};
+    selectedWord = null;
+    saveState();
+    renderCloze();
+  });
+
+  /* ---------------- Section 4: Guided Reflections ---------------- */
+  function updateGuideChipStates(id) {
+    const val = state.ref[id] || '';
+    const bar = document.querySelector(`.guide-bar[data-target="${id}"]`);
+    if (!bar) return;
+    bar.querySelectorAll('.guide-chip').forEach(btn => {
+      btn.classList.toggle('inserted', val.includes(btn.dataset.text));
+    });
+  }
+
+  ['1', '2', '3'].forEach(id => {
+    const ta = document.getElementById('ref-' + id);
+    ta.addEventListener('input', () => {
+      state.ref[id] = ta.value;
+      updateGuideChipStates(id);
+      saveState();
+    });
+  });
+
+  document.querySelectorAll('.guide-bar').forEach(bar => {
+    const targetId = bar.dataset.target;
+    const ta = document.getElementById('ref-' + targetId);
+    bar.querySelectorAll('.guide-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const phrase = btn.dataset.text;
+        let current = ta.value;
+        if (current.includes(phrase)) {
+          current = current.replace(phrase, '').replace(/\n{3,}/g, '\n\n');
+        } else {
+          current = current ? (current.trimEnd() + (/[，。！？、\n]$/.test(current.trimEnd()) ? '' : '，') + phrase) : phrase;
+        }
+        ta.value = current;
+        state.ref[targetId] = current;
+        updateGuideChipStates(targetId);
+        saveState();
+        ta.focus();
+      });
+    });
+  });
+
+  /* ---------------- Paper View & Reliable PDF Export ---------------- */
+  const appEl = document.getElementById('interactive-app');
+  const modal = document.getElementById('preview-modal');
+  const paperSheet = document.getElementById('paper-sheet');
+  const paperMatchWrap = document.getElementById('paper-match-wrap');
+  const paperMatchCanvas = document.getElementById('paper-match-canvas');
+  const statusMsg = document.getElementById('status-msg');
+
+  function populatePaperView() {
+    document.getElementById('p-class').textContent = state.stuClass || '　';
+    document.getElementById('p-num').textContent = state.stuNum || '　';
+    document.getElementById('p-name').textContent = state.stuName || '　';
+
+    ['1', '2', '3', '4'].forEach(lid => {
+      const ans = state.matches[lid];
+      document.getElementById('p-ans-' + lid).textContent = ans ? `( ${ans} )` : '(　)';
+    });
+
+    ['1', '2', '3', '4'].forEach(qid => {
+      const val = state.tf[qid];
+      document.getElementById(`p-tf-${qid}-O`).classList.toggle('chosen', val === 'O');
+      document.getElementById(`p-tf-${qid}-X`).classList.toggle('chosen', val === 'X');
+    });
+
+    ['1', '2', '3', '4'].forEach(sid => {
+      document.getElementById('p-slot-' + sid).textContent = state.slots[sid] || '　　　　';
+    });
+
+    ['1', '2', '3'].forEach(id => {
+      document.getElementById('p-ref-' + id).textContent = state.ref[id] || '';
+    });
+  }
+
+  function drawPaperMatchLines() {
+    const wRect = paperMatchWrap.getBoundingClientRect();
+    if (wRect.width === 0 || wRect.height === 0) return;
+
+    const dpr = 2;
+    paperMatchCanvas.width = Math.round(wRect.width * dpr);
+    paperMatchCanvas.height = Math.round(wRect.height * dpr);
+    paperMatchCanvas.style.width = wRect.width + 'px';
+    paperMatchCanvas.style.height = wRect.height + 'px';
+
+    const ctx = paperMatchCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, wRect.width, wRect.height);
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+
+    Object.entries(state.matches).forEach(([lid, rid]) => {
+      const lc = paperMatchWrap.querySelector(`[data-pleft="${lid}"]`);
+      const rc = paperMatchWrap.querySelector(`[data-pright="${rid}"]`);
+      if (!lc || !rc) return;
+      const lr = lc.getBoundingClientRect();
+      const rr = rc.getBoundingClientRect();
+      const x1 = lr.right - wRect.left;
+      const y1 = lr.top + lr.height / 2 - wRect.top;
+      const x2 = rr.left - wRect.left;
+      const y2 = rr.top + rr.height / 2 - wRect.top;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+  }
+
+  function openPreview() {
+    populatePaperView();
+    modal.classList.add('open');
+    requestAnimationFrame(drawPaperMatchLines);
+  }
+
+  function closePreview() {
+    modal.classList.remove('open');
+  }
+
+  function buildFilename() {
+    const parts = [state.stuClass, state.stuNum, state.stuName].filter(Boolean);
+    const prefix = parts.length ? parts.join('_') + '_' : '';
+    return `${prefix}數位智財創用趣學習單.pdf`;
+  }
+
+  function showNotice(msg) {
+    statusMsg.textContent = msg;
+    statusMsg.style.display = msg ? 'block' : 'none';
+  }
+
+  function exportPDF(returnToPreview) {
+    if (!state.stuClass || !state.stuNum || !state.stuName) {
+      showNotice('請先填寫「班級、座號、姓名」後再下載。');
+      if (!state.stuClass) elClass.focus();
+      else if (!state.stuNum) elNum.focus();
+      else elName.focus();
+      return;
+    }
+    showNotice('');
+
+    if (typeof html2pdf === 'undefined') {
+      openPreview();
+      setTimeout(() => window.print(), 150);
+      return;
+    }
+
+    const prevScrollY = window.scrollY;
+    populatePaperView();
+
+    // Switch to clean static export stage at (0,0) so html2canvas never shifts/clips
+    appEl.style.display = 'none';
+    document.body.classList.add('exporting-pdf');
+    modal.classList.remove('open');
+    modal.classList.add('export-stage');
+    window.scrollTo(0, 0);
+
+    requestAnimationFrame(() => {
+      drawPaperMatchLines();
+
+      setTimeout(() => {
         const opt = {
-            margin:       0,
-            filename:     '數位智財學習單.pdf',
-            image:        { type: 'jpeg', quality: 1 },
-            html2canvas:  { scale: 3, useCORS: true, scrollY: 0 },
-            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          margin: 0,
+          filename: buildFilename(),
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            scrollX: 0,
+            scrollY: 0,
+            x: 0,
+            y: 0,
+            width: 794,
+            windowWidth: 794
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css'] }
         };
 
-        // 下載 PDF
-        html2pdf().set(opt).from(element).save().then(() => {
-            // 下載後還原網頁狀態
-            combinedBox.style.display = 'none';
-            guideContainer.style.display = 'block';
+        html2pdf().set(opt).from(paperSheet).save().then(() => {
+          modal.classList.remove('export-stage');
+          document.body.classList.remove('exporting-pdf');
+          appEl.style.display = '';
+          if (returnToPreview) {
+            modal.classList.add('open');
+            requestAnimationFrame(drawPaperMatchLines);
+          }
+          window.scrollTo(0, prevScrollY);
+          renderMatchLines();
+        }).catch(() => {
+          modal.classList.remove('export-stage');
+          document.body.classList.remove('exporting-pdf');
+          appEl.style.display = '';
+          window.scrollTo(0, prevScrollY);
         });
-    }
-</script>
+      }, 100);
+    });
+  }
 
+  document.getElementById('btn-preview').addEventListener('click', () => {
+    showNotice('');
+    openPreview();
+  });
+
+  document.getElementById('btn-download-pdf').addEventListener('click', () => exportPDF(false));
+  document.getElementById('btn-modal-download').addEventListener('click', () => exportPDF(true));
+  document.getElementById('btn-modal-print').addEventListener('click', () => {
+    drawPaperMatchLines();
+    window.print();
+  });
+  document.getElementById('btn-modal-close').addEventListener('click', closePreview);
+
+  /* Two-step inline clear confirmation (avoids blocked confirm() in embedded browsers) */
+  const btnClear = document.getElementById('btn-clear-all');
+  let clearPending = false;
+  let clearTimer = null;
+
+  btnClear.addEventListener('click', () => {
+    if (!clearPending) {
+      clearPending = true;
+      btnClear.textContent = '再點一次確認清空';
+      btnClear.style.borderColor = '#b91c1c';
+      btnClear.style.color = '#b91c1c';
+      clearTimer = setTimeout(() => {
+        clearPending = false;
+        btnClear.textContent = '清空重寫';
+        btnClear.style.borderColor = '';
+        btnClear.style.color = '';
+      }, 3000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    clearPending = false;
+    btnClear.textContent = '清空重寫';
+    btnClear.style.borderColor = '';
+    btnClear.style.color = '';
+
+    localStorage.removeItem(STORAGE_KEY);
+    state.stuClass = '';
+    state.stuNum = '';
+    state.stuName = '';
+    state.matches = {};
+    state.tf = {};
+    state.slots = {};
+    state.ref = { '1': '', '2': '', '3': '' };
+    syncAllUI();
+  });
+
+  function syncAllUI() {
+    elClass.value = state.stuClass;
+    elNum.value = state.stuNum;
+    elName.value = state.stuName;
+    ['1', '2', '3'].forEach(id => {
+      const ta = document.getElementById('ref-' + id);
+      ta.value = state.ref[id] || '';
+      updateGuideChipStates(id);
+    });
+    renderMatchLines();
+    renderTF();
+    renderCloze();
+  }
+
+  loadState();
+  syncAllUI();
+  window.addEventListener('load', renderMatchLines);
+})();
+</script>
 </body>
 </html>

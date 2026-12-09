@@ -3058,7 +3058,9 @@
       if (!hasFile) {
         els.dropZone.style.display = 'block';
         if (state.mode === 'batch') {
-          els.dropzoneTitle.textContent = `批量模式：拖曳或一次選取多份「${SUBTASKS[k].title}」PDF / ODT 檔案`;
+          els.dropzoneTitle.textContent = isDual
+            ? '批量模式（合併列印）：一次上傳全部考生的 _1、_2 檔案，自動配對並依內容區分原始設定與合併結果'
+            : `批量模式：拖曳或一次選取多份「${SUBTASKS[k].title}」PDF / ODT 檔案`;
         } else {
           els.dropzoneTitle.textContent = isDual
             ? '拖曳或點擊上傳「合併列印」雙檔（原始設定 + 合併結果）'
@@ -3453,6 +3455,45 @@
     /* ==========================================================================
        12. 檔案上傳與解析流程（支援單檔、合併列印雙檔與批量多檔上傳）
        ========================================================================== */
+    // 剝除結尾的 _1 / _2 / -1 / -2 / (1) / (2) 等編號，取得同一位考生的檔名主幹
+    function extractMergePairKey(fileName) {
+      const base = String(fileName || '').replace(/\.[^.]+$/, '').trim();
+      const stem = base
+        .replace(/[\s_-]*(?:原始設定|合併結果|原始|結果|設定)$/i, '')
+        .replace(/(?:[\s_-]+0?[12]|[\(\（]\s*0?[12]\s*[\)\）]|(?<=[\u4e00-\u9fa5])[12])$/, '')
+        .trim();
+      return stem || base;
+    }
+
+    // 依據檔案內容自動判斷為「f1（原始設定）」或「f2（合併結果）」，不依賴 _1 或 _2
+    function classifyMergeSlot(parsed, fileName, examSet) {
+      const txt = (parsed && parsed.fullText) || '';
+      let origScore = 0;
+      let resultScore = 0;
+
+      if (/«|»|‹|›/.test(txt)) origScore += 10;
+      if (/Next\s*Record|下一筆紀[錄錄]/i.test(txt)) origScore += 10;
+      if (/原始/.test(fileName)) origScore += 5;
+
+      if (examSet && examSet.t3) {
+        if (examSet.t3.firstCode && txt.includes(examSet.t3.firstCode)) resultScore += 8;
+        if (examSet.t3.lastCode && txt.includes(examSet.t3.lastCode)) resultScore += 8;
+      }
+      if (/合併結果|結果/.test(fileName)) resultScore += 5;
+      if (txt.replace(/\s+/g, '').length > 40 && origScore === 0) resultScore += 4;
+
+      if (origScore > resultScore) return 'f1';
+      if (resultScore > origScore) return 'f2';
+      return 'unknown';
+    }
+
+    function formatBatchT3DisplayName(t3Task, fallbackStem = '') {
+      const n1 = t3Task?.slots?.f1?.fileName || '';
+      const n2 = t3Task?.slots?.f2?.fileName || '';
+      if (n1 && n2) return `${n1} + ${n2}`;
+      return n1 || n2 || fallbackStem || '未命名合併列印';
+    }
+
     async function parseFileToSlot(file, slot, taskKey) {
       cleanupSlotBlobs(slot);
       const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -3513,28 +3554,50 @@
           if (k === 't3') {
             const single = createEmptySlot();
             await parseFileToSlot(f, single, 't3');
-            const looksLikeOrig = /«|»|Next Record|原始/.test(single.parsed.fullText) || f.name.includes('原始');
-            const stemKey = f.name.replace(/\.[^.]+$/, '').replace(/[_-]*(原始設定|原始|合併結果|結果|設定)$/g, '').trim();
+            const roleGuess = classifyMergeSlot(single.parsed, f.name, examSet);
+            const stemKey = extractMergePairKey(f.name);
+
+            // 尋找同主幹（如 01_王小明_1 與 01_王小明_2）且尚有空槽位的配對項目
             const pairTarget = queue.find(it =>
               it.stemKey === stemKey &&
-              ((looksLikeOrig && !it.task.slots.f1.parsed) || (!looksLikeOrig && !it.task.slots.f2.parsed))
+              (!it.task.slots.f1.parsed || !it.task.slots.f2.parsed)
             );
 
             if (pairTarget) {
-              const dest = looksLikeOrig ? 'f1' : 'f2';
+              const hasF1 = !!pairTarget.task.slots.f1.parsed;
+              const hasF2 = !!pairTarget.task.slots.f2.parsed;
+              let dest = 'f2';
+
+              if (!hasF1 && !hasF2) {
+                dest = roleGuess === 'f2' ? 'f2' : 'f1';
+              } else if (!hasF1) {
+                // 若新檔案明確是原始設定(f1)，或現有檔案為合併結果(f2)，直接放入 f1；
+                // 若現有檔案在 f2 但新檔案也看似結果，先放入 f1 維持同組並由教師視需要一鍵互換
+                dest = 'f1';
+              } else {
+                // hasF1 為 true 且 !hasF2
+                if (roleGuess === 'f1' && classifyMergeSlot(pairTarget.task.slots.f1.parsed, pairTarget.task.slots.f1.fileName, examSet) !== 'f1') {
+                  // 原本暫放 f1 的其實不是原始設定，新檔案才是原始設定 -> 自動對調
+                  pairTarget.task.slots.f2 = pairTarget.task.slots.f1;
+                  dest = 'f1';
+                } else {
+                  dest = 'f2';
+                }
+              }
+
               pairTarget.task.slots[dest] = single;
-              pairTarget.task.dualViewMode = 'both';
-              pairTarget.displayName = `${pairTarget.task.slots.f1.fileName || ''} + ${pairTarget.task.slots.f2.fileName || ''}`.replace(/^\s*\+\s*|\s*\+\s*$/g, '');
+              pairTarget.task.dualViewMode = (pairTarget.task.slots.f1.parsed && pairTarget.task.slots.f2.parsed) ? 'both' : dest;
+              pairTarget.displayName = formatBatchT3DisplayName(pairTarget.task, stemKey);
               pairTarget.task.items = buildChecklistForTask('t3', examSet, null, { candidate: pairTarget.candidate, t3Task: pairTarget.task });
             } else {
               const t3Task = createEmptyTaskState(true);
-              const dest = looksLikeOrig ? 'f1' : 'f2';
+              const dest = roleGuess === 'f2' ? 'f2' : 'f1';
               t3Task.slots[dest] = single;
               t3Task.dualViewMode = dest;
               t3Task.items = buildChecklistForTask('t3', examSet, null, { candidate: mergedCand, t3Task });
               queue.push({
                 id: `${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
-                displayName: f.name,
+                displayName: formatBatchT3DisplayName(t3Task, stemKey),
                 stemKey,
                 candidate: mergedCand,
                 reviewed: false,
@@ -3586,6 +3649,7 @@
       if (!fileArr.length) return;
       const k = state.activeTab === 'summary' ? 't1' : state.activeTab;
       const task = getCurrentWorkspaceTask(k);
+      const examSet = getCurrentSet();
 
       try {
         if (k === 't3') {
@@ -3593,24 +3657,38 @@
             await parseFileToSlot(fileArr[0], task.slots[targetSlotKey], 't3');
             task.dualViewMode = targetSlotKey;
           } else if (fileArr.length >= 2) {
-            await parseFileToSlot(fileArr[0], task.slots.f1, 't3');
-            await parseFileToSlot(fileArr[1], task.slots.f2, 't3');
+            const sA = createEmptySlot();
+            const sB = createEmptySlot();
+            await parseFileToSlot(fileArr[0], sA, 't3');
+            await parseFileToSlot(fileArr[1], sB, 't3');
+            const roleA = classifyMergeSlot(sA.parsed, fileArr[0].name, examSet);
+            const roleB = classifyMergeSlot(sB.parsed, fileArr[1].name, examSet);
+            cleanupSlotBlobs(task.slots.f1);
+            cleanupSlotBlobs(task.slots.f2);
+            if (roleA === 'f2' || roleB === 'f1') {
+              task.slots.f1 = sB;
+              task.slots.f2 = sA;
+            } else {
+              task.slots.f1 = sA;
+              task.slots.f2 = sB;
+            }
             task.dualViewMode = 'both';
           } else {
             const single = createEmptySlot();
             await parseFileToSlot(fileArr[0], single, 't3');
-            const looksLikeOrig = /«|»|Next Record|原始/.test(single.parsed.fullText) || fileArr[0].name.includes('原始');
-            const dest = looksLikeOrig ? 'f1' : (task.slots.f1.parsed && !task.slots.f2.parsed ? 'f2' : 'f1');
+            const roleGuess = classifyMergeSlot(single.parsed, fileArr[0].name, examSet);
+            const dest = roleGuess === 'f1' ? 'f1' : (roleGuess === 'f2' ? 'f2' : (task.slots.f1.parsed && !task.slots.f2.parsed ? 'f2' : 'f1'));
             cleanupSlotBlobs(task.slots[dest]);
             task.slots[dest] = single;
             task.dualViewMode = (task.slots.f1.parsed && task.slots.f2.parsed) ? 'both' : dest;
           }
           const bItem = state.mode === 'batch' ? getCurrentBatchItem('t3') : null;
-          task.items = buildChecklistForTask('t3', getCurrentSet(), null, bItem ? { candidate: bItem.candidate, t3Task: task } : null);
+          if (bItem) bItem.displayName = formatBatchT3DisplayName(task, bItem.stemKey);
+          task.items = buildChecklistForTask('t3', examSet, null, bItem ? { candidate: bItem.candidate, t3Task: task } : null);
         } else {
           await parseFileToSlot(fileArr[0], task, k);
           const bItem = state.mode === 'batch' ? getCurrentBatchItem(k) : null;
-          task.items = buildChecklistForTask(k, getCurrentSet(), task.parsed, bItem ? { candidate: bItem.candidate } : null);
+          task.items = buildChecklistForTask(k, examSet, task.parsed, bItem ? { candidate: bItem.candidate } : null);
         }
 
         if (state.activeTab === 'summary') {
@@ -3762,6 +3840,7 @@
       cleanupSlotBlobs(t3.slots.f1);
       t3.slots.f1 = createEmptySlot();
       const bItem = state.mode === 'batch' ? getCurrentBatchItem('t3') : null;
+      if (bItem) bItem.displayName = formatBatchT3DisplayName(t3, bItem.stemKey);
       t3.items = buildChecklistForTask('t3', getCurrentSet(), null, bItem ? { candidate: bItem.candidate, t3Task: t3 } : null);
       renderLeftPane(); renderRightPane(); updateTopPills();
     });
@@ -3770,6 +3849,7 @@
       cleanupSlotBlobs(t3.slots.f2);
       t3.slots.f2 = createEmptySlot();
       const bItem = state.mode === 'batch' ? getCurrentBatchItem('t3') : null;
+      if (bItem) bItem.displayName = formatBatchT3DisplayName(t3, bItem.stemKey);
       t3.items = buildChecklistForTask('t3', getCurrentSet(), null, bItem ? { candidate: bItem.candidate, t3Task: t3 } : null);
       renderLeftPane(); renderRightPane(); updateTopPills();
     });
@@ -3783,6 +3863,7 @@
       t3.slots.f1 = t3.slots.f2;
       t3.slots.f2 = tmp;
       const bItem = state.mode === 'batch' ? getCurrentBatchItem('t3') : null;
+      if (bItem) bItem.displayName = formatBatchT3DisplayName(t3, bItem.stemKey);
       t3.items = buildChecklistForTask('t3', getCurrentSet(), null, bItem ? { candidate: bItem.candidate, t3Task: t3 } : null);
       renderLeftPane(); renderRightPane(); updateTopPills();
       showToast('已互換檔案一與檔案二');

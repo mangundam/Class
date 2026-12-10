@@ -933,10 +933,10 @@
           </div>
 
           <div class="page-controls">
-            <input type="file" id="fileInput" accept=".pdf,.odt" multiple hidden>
-            <input type="file" id="fileInputF1" accept=".pdf,.odt" hidden>
-            <input type="file" id="fileInputF2" accept=".pdf,.odt" hidden>
-            <button type="button" class="btn btn-primary btn-sm" id="uploadBtn">上傳 PDF / ODT</button>
+            <input type="file" id="fileInput" accept=".pdf,.odt,.docx" multiple hidden>
+            <input type="file" id="fileInputF1" accept=".pdf,.odt,.docx" hidden>
+            <input type="file" id="fileInputF2" accept=".pdf,.odt,.docx" hidden>
+            <button type="button" class="btn btn-primary btn-sm" id="uploadBtn">上傳 PDF / ODT / DOCX</button>
             <button type="button" class="btn btn-secondary btn-sm" id="prevPageBtn" disabled>上一頁</button>
             <span class="page-indicator" id="pageIndicator">第 0 / 0 頁</span>
             <button type="button" class="btn btn-secondary btn-sm" id="nextPageBtn" disabled>下一頁</button>
@@ -987,7 +987,7 @@
         <div class="page-meta-bar">
           <div>目前檢視：<strong id="fileNameDisplay">尚未載入檔案</strong></div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span id="odtConvertedNotice" style="display:none; color:var(--warn); font-weight:700;">已由 ODT 自動轉為 PDF 版面（仍依未繳 PDF 規則扣分）</span>
+            <span id="odtConvertedNotice" style="display:none; color:var(--warn); font-weight:700;">已由 ODT / DOCX 自動轉為 PDF 版面（仍依未繳 PDF 規則扣分）</span>
             <button type="button" class="btn btn-secondary btn-sm" id="downloadConvertedPdfBtn" style="display:none;">下載轉換後 PDF</button>
           </div>
         </div>
@@ -995,9 +995,9 @@
         <div class="viewer-viewport" id="viewerViewport">
           <div class="dropzone" id="dropZone">
             <div style="font-size:40px; margin-bottom:10px;">📄</div>
-            <div id="dropzoneTitle" style="font-size:18px; font-weight:800; color:var(--primary); margin-bottom:8px;">拖曳或點擊上傳 PDF 或 ODT 考卷</div>
+            <div id="dropzoneTitle" style="font-size:18px; font-weight:800; color:var(--primary); margin-bottom:8px;">拖曳或點擊上傳 PDF / ODT / DOCX 考卷</div>
             <div style="font-size:14.5px; color:var(--text-sub); line-height:1.6;">
-              支援 <strong>.pdf</strong> 與 <strong>.odt</strong> 檔案；若上傳 .odt，系統將自動解析 XML 並渲染為 A4 PDF 預覽，同時對強制要求 PDF 之項目自動扣分。
+              支援 <strong>.pdf</strong>、<strong>.odt</strong> 與 <strong>.docx</strong> 檔案；若上傳 .odt 或 .docx，系統將自動解析 XML 並渲染為 A4 PDF 預覽，同時對強制要求 PDF 之項目自動扣分。
             </div>
           </div>
 
@@ -1855,7 +1855,275 @@
     }
 
     /* ==========================================================================
-       6. 純前端 ODT → PDF 轉換與目錄版型自動修正引擎
+       5.5 DOCX (Word OpenXML) 結構解析器 (解析版面、頁首頁尾、段落、表格與圖片)
+       ========================================================================== */
+    class DocxAnalyzer {
+      static parseXml(uint8Arr) {
+        if (!uint8Arr) return null;
+        const xmlStr = new TextDecoder('utf-8').decode(uint8Arr);
+        return new DOMParser().parseFromString(xmlStr, 'application/xml');
+      }
+
+      static extractParagraphTextWithTabs(pNode) {
+        let out = '';
+        let pendingMergeField = '';
+        const walk = (node) => {
+          for (const child of node.childNodes) {
+            if (child.nodeType !== 1) continue;
+            const ln = child.localName || child.nodeName.split(':').pop();
+            if (ln === 't') {
+              out += child.textContent || '';
+              pendingMergeField = '';
+            } else if (ln === 'tab') {
+              out += '\t';
+            } else if (ln === 'br' || ln === 'cr') {
+              if (child.getAttribute('w:type') !== 'page') out += '\n';
+            } else if (ln === 'instrText') {
+              const instr = (child.textContent || '').trim();
+              const mfMatch = instr.match(/MERGEFIELD\s+([^\s\\]+)/i);
+              if (mfMatch) pendingMergeField = `«${mfMatch[1].replace(/['"]/g, '')}»`;
+              else if (/^NEXT\b/i.test(instr)) pendingMergeField = 'Next Record';
+            } else if (ln === 'fldChar') {
+              const fType = child.getAttribute('w:fldCharType');
+              if (fType === 'end' && pendingMergeField) {
+                out += pendingMergeField;
+                pendingMergeField = '';
+              }
+            } else if (ln !== 'drawing' && ln !== 'pict') {
+              walk(child);
+            }
+          }
+        };
+        walk(pNode);
+        return out;
+      }
+
+      static async analyze(arrayBuffer, fileName) {
+        const zipFiles = await ZipReader.parse(arrayBuffer);
+        const docXml = DocxAnalyzer.parseXml(zipFiles['word/document.xml']);
+        if (!docXml) throw new Error('DOCX 檔案缺少 word/document.xml');
+
+        const relsXml = DocxAnalyzer.parseXml(zipFiles['word/_rels/document.xml.rels']);
+        const appXml = DocxAnalyzer.parseXml(zipFiles['docProps/app.xml']);
+
+        // 1. 解析關聯表與內嵌圖片 (word/media/*)
+        const relsMap = {};
+        if (relsXml) {
+          for (const rel of relsXml.getElementsByTagName('*')) {
+            if (rel.localName === 'Relationship') {
+              const id = rel.getAttribute('Id');
+              const target = rel.getAttribute('Target') || '';
+              if (id && target) {
+                const norm = target.startsWith('/')
+                  ? target.replace(/^\//, '')
+                  : `word/${target.replace(/^\.\//, '')}`;
+                relsMap[id] = norm;
+              }
+            }
+          }
+        }
+
+        const imageMap = {};
+        const unsupportedImages = [];
+        for (const [path, data] of Object.entries(zipFiles)) {
+          if (path.startsWith('word/media/') && data && data.length > 0) {
+            const ext = path.split('.').pop().toLowerCase();
+            if (['wmf', 'emf', 'svm'].includes(ext)) {
+              unsupportedImages.push(path);
+              imageMap[path] = 'UNSUPPORTED_VECTOR';
+            } else {
+              const mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+              imageMap[path] = URL.createObjectURL(new Blob([data], { type: mime }));
+            }
+          }
+        }
+
+        // 2. 讀取版面方向、尺寸、邊界與分欄設定 (w:sectPr)
+        let widthCm = 21.0;
+        let heightCm = 29.7;
+        let orientation = 'Portrait';
+        let margins = { top: '3cm', bottom: '3cm', left: '3cm', right: '3cm' };
+        let hasColumns = false;
+
+        const sectPrs = docXml.getElementsByTagNameNS('*', 'sectPr');
+        const lastSect = sectPrs[sectPrs.length - 1];
+        if (lastSect) {
+          const pgSz = lastSect.getElementsByTagNameNS('*', 'pgSz')[0];
+          if (pgSz) {
+            const wTwips = parseInt(pgSz.getAttribute('w:w') || '11906', 10);
+            const hTwips = parseInt(pgSz.getAttribute('w:h') || '16838', 10);
+            const ori = pgSz.getAttribute('w:orient') || '';
+            widthCm = +(wTwips / 566.929).toFixed(2);
+            heightCm = +(hTwips / 566.929).toFixed(2);
+            if (ori.toLowerCase() === 'landscape' || widthCm > heightCm) orientation = 'Landscape';
+          }
+          const pgMar = lastSect.getElementsByTagNameNS('*', 'pgMar')[0];
+          if (pgMar) {
+            const toCm = v => v ? `${(parseInt(v, 10) / 566.929).toFixed(1)}cm` : '3cm';
+            margins = {
+              top: toCm(pgMar.getAttribute('w:top')),
+              bottom: toCm(pgMar.getAttribute('w:bottom')),
+              left: toCm(pgMar.getAttribute('w:left')),
+              right: toCm(pgMar.getAttribute('w:right'))
+            };
+          }
+          for (const colEl of docXml.getElementsByTagNameNS('*', 'cols')) {
+            if ((parseInt(colEl.getAttribute('w:num') || '1', 10) || 1) > 1) hasColumns = true;
+          }
+        }
+
+        // 3. 解析頁首與頁尾 (word/header*.xml, word/footer*.xml)
+        const headerItems = [];
+        const footerItems = [];
+        const seenHeaders = new Set();
+        const seenFooters = new Set();
+
+        const parseHfDoc = (xmlDoc, targetArr, seenSet) => {
+          if (!xmlDoc) return;
+          for (const p of xmlDoc.getElementsByTagNameNS('*', 'p')) {
+            const raw = DocxAnalyzer.extractParagraphTextWithTabs(p).trim();
+            if (!raw) continue;
+            const jc = p.getElementsByTagNameNS('*', 'jc')[0];
+            let align = jc ? (jc.getAttribute('w:val') || 'left') : 'left';
+            if (align === 'both') align = 'left';
+            if (raw.startsWith('\t\t')) align = 'right';
+            else if (raw.startsWith('\t')) align = 'center';
+            const cleanText = raw.replace(/\t+/g, ' ').trim();
+            const key = `${align}:${cleanText}`;
+            if (!seenSet.has(key)) {
+              seenSet.add(key);
+              targetArr.push({ text: cleanText, raw, align });
+            }
+          }
+        };
+
+        Object.keys(zipFiles).sort().forEach(path => {
+          if (/^word\/header\d*\.xml$/i.test(path)) {
+            parseHfDoc(DocxAnalyzer.parseXml(zipFiles[path]), headerItems, seenHeaders);
+          } else if (/^word\/footer\d*\.xml$/i.test(path)) {
+            parseHfDoc(DocxAnalyzer.parseXml(zipFiles[path]), footerItems, seenFooters);
+          }
+        });
+
+        // 4. 走訪 word/document.xml 的 w:body，建立統一區塊陣列與字型清單
+        const bodyEl = docXml.getElementsByTagNameNS('*', 'body')[0];
+        const blocks = [];
+        const fontsSet = new Set();
+        for (const rf of docXml.getElementsByTagNameNS('*', 'rFonts')) {
+          ['w:eastAsia', 'w:ascii', 'w:hAnsi'].forEach(attr => {
+            const val = rf.getAttribute(attr);
+            if (val) fontsSet.add(val);
+          });
+        }
+
+        if (bodyEl) {
+          for (const child of bodyEl.children) {
+            const ln = child.localName;
+            if (ln === 'p') {
+              // 分頁符號檢測
+              const pPr = child.getElementsByTagNameNS('*', 'pPr')[0];
+              if (pPr && pPr.getElementsByTagNameNS('*', 'pageBreakBefore').length > 0) {
+                blocks.push({ type: 'page-break', masterPage: '' });
+              }
+              for (const br of child.getElementsByTagNameNS('*', 'br')) {
+                if (br.getAttribute('w:type') === 'page') {
+                  blocks.push({ type: 'page-break', masterPage: '' });
+                }
+              }
+
+              // 內嵌圖片檢測 (a:blip 或 v:imagedata)
+              for (const blip of child.getElementsByTagNameNS('*', 'blip')) {
+                const rId = blip.getAttribute('r:embed') || blip.getAttribute('r:link');
+                const href = rId ? relsMap[rId] : '';
+                if (href) blocks.push({ type: 'image', href, caption: '' });
+              }
+              for (const vimg of child.getElementsByTagNameNS('*', 'imagedata')) {
+                const rId = vimg.getAttribute('r:id') || vimg.getAttribute('o:relid');
+                const href = rId ? relsMap[rId] : '';
+                if (href) blocks.push({ type: 'image', href, caption: '' });
+              }
+
+              const rawText = DocxAnalyzer.extractParagraphTextWithTabs(child);
+              const trimmed = rawText.trim();
+              if (trimmed) {
+                const jc = pPr ? pPr.getElementsByTagNameNS('*', 'jc')[0] : null;
+                let align = jc ? (jc.getAttribute('w:val') || 'left') : 'left';
+                if (align === 'both') align = 'left';
+                blocks.push({
+                  type: 'paragraph',
+                  level: 1,
+                  text: trimmed,
+                  rawText,
+                  align
+                });
+              }
+            } else if (ln === 'tbl') {
+              const rows = [];
+              for (const tr of child.getElementsByTagNameNS('*', 'tr')) {
+                const cells = [];
+                for (const tc of tr.getElementsByTagNameNS('*', 'tc')) {
+                  const cellPs = [];
+                  for (const cp of tc.getElementsByTagNameNS('*', 'p')) {
+                    const t = DocxAnalyzer.extractParagraphTextWithTabs(cp).replace(/\s+/g, ' ').trim();
+                    if (t) cellPs.push(t);
+                  }
+                  cells.push(cellPs.join(' '));
+                }
+                if (cells.some(c => c !== '')) rows.push(cells);
+              }
+              if (rows.length > 0) blocks.push({ type: 'table', rows });
+            }
+          }
+        }
+
+        let metaPageCount = 1;
+        if (appXml) {
+          const pagesEl = appXml.getElementsByTagNameNS('*', 'Pages')[0];
+          if (pagesEl) metaPageCount = parseInt(pagesEl.textContent || '1', 10) || 1;
+        }
+
+        const headerText = headerItems.map(h => h.text).join(' | ');
+        const footerText = footerItems.map(f => f.text).join(' | ');
+        const bodyFullText = blocks.map(b => {
+          if (b.type === 'table') return b.rows.map(r => r.join(' ')).join('\n');
+          if (b.type === 'image') return b.caption || '';
+          return b.text || '';
+        }).filter(Boolean).join('\n');
+
+        const fullText = [headerText, bodyFullText, footerText].filter(Boolean).join('\n');
+        const imgBlocks = blocks.filter(b => b.type === 'image');
+
+        return {
+          sourceType: 'docx',
+          fileName,
+          pageCount: Math.max(1, metaPageCount),
+          pages: [{
+            pageNum: 1,
+            widthPt: Math.round(widthCm * 28.3465),
+            heightPt: Math.round(heightCm * 28.3465),
+            orientation,
+            headerText,
+            footerText,
+            fullText
+          }],
+          headerText,
+          footerText,
+          headerItems,
+          footerItems,
+          fullText,
+          fonts: Array.from(fontsSet),
+          imageCount: imgBlocks.length,
+          imageMap,
+          unsupportedImages,
+          margins,
+          hasColumns,
+          blocks
+        };
+      }
+    }
+
+    /* ==========================================================================
+       6. 純前端 ODT / DOCX → PDF 轉換與目錄版型自動修正引擎
        ========================================================================== */
     class OdtToPdfConverter {
       static loadImage(url) {
@@ -2086,14 +2354,17 @@
           if (!txt) continue;
           const isH1 = /^[壹貳參参肆伍陸柒捌玖拾]+、/.test(txt);
           const isH2 = /^[一二三四五六七八九十]+、/.test(txt);
+          const isFigCap = /^圖\s*\d+\s*[:：]/.test(txt);
           cur.ctx.fillStyle = '#0f172a';
-          cur.ctx.textAlign = 'left';
+          cur.ctx.textAlign = isFigCap ? 'center' : 'left';
           if (isH1) {
             y += 6;
             cur.ctx.font = 'bold 16px "DFKai-SB", serif';
           } else if (isH2) {
             y += 4;
             cur.ctx.font = 'bold 14.5px "DFKai-SB", serif';
+          } else if (isFigCap) {
+            cur.ctx.font = 'bold 13.5px "DFKai-SB", serif';
           } else {
             cur.ctx.font = '13.5px "DFKai-SB", "PMingLiU", serif';
           }
@@ -2101,7 +2372,7 @@
           const lines = OdtToPdfConverter.wrapTextLines(cur.ctx, txt, W - 96);
           for (const ln of lines) {
             if (y + 20 > H - 56) nextBodyPage();
-            cur.ctx.fillText(ln, 48, y);
+            cur.ctx.fillText(ln, isFigCap ? W / 2 : 48, y);
             y += 20;
           }
           y += 4;
@@ -2395,31 +2666,32 @@
     }
 
     /* ==========================================================================
-       8. 四子題自動檢核引擎（含 ODT 轉 PDF 後仍依規則扣分）
+       8. 四子題自動檢核引擎（含 ODT / DOCX 轉 PDF 後仍依規則扣分）
        ========================================================================== */
     function buildChecklistForTask(taskKey, examSet, parsed, context = null) {
       const cand = (context && context.candidate) ? context.candidate : state.candidate;
       const items = [];
-      const isOdt = parsed && parsed.sourceType === 'odt';
+      const isNonPdf = parsed && (parsed.sourceType === 'odt' || parsed.sourceType === 'docx');
+      const srcExtName = parsed ? `.${parsed.sourceType}` : '';
       const hasFile = !!parsed;
 
       // -------------------- 子題 1：檔案管理 --------------------
       if (taskKey === 't1') {
         const s = examSet.t1;
         const p1 = parsed && parsed.pages && parsed.pages[0];
-        const isOnePagePortrait = hasFile && parsed.pageCount === 1 && p1 && p1.orientation === 'Portrait';
+        const isOnePagePortrait = hasFile && !isNonPdf && parsed.pageCount === 1 && p1 && p1.orientation === 'Portrait';
         const txt = hasFile ? parsed.fullText : '';
 
         items.push({
           type: 'binary',
           symbol: '◎',
           points: 20,
-          label: '繳交檔案格式須為列印後之 PDF 檔（不得直接繳交 ODT）',
-          desc: '檔案管理須截圖貼入文書軟體後列印輸出為 PDF 報表；若直接上傳 .odt 系統自動扣分。',
-          detail: !hasFile ? '尚未上傳檔案' : isOdt ? '偵測為 .odt 原始檔（未列印轉 PDF，自動扣分）' : '已繳交 PDF 報表',
-          shortTip: isOdt ? '改存PDF再繳交' : '須輸出為PDF檔',
-          passed: hasFile && !isOdt,
-          pdfPenalty: hasFile && isOdt
+          label: '繳交檔案格式須為列印後之 PDF 檔（不得直接繳交 ODT / DOCX）',
+          desc: '檔案管理須截圖貼入文書軟體後列印輸出為 PDF 報表；若直接上傳 .odt 或 .docx 系統自動扣分。',
+          detail: !hasFile ? '尚未上傳檔案' : isNonPdf ? `偵測為 ${srcExtName} 原始檔（未列印轉 PDF，自動扣分）` : '已繳交 PDF 報表',
+          shortTip: isNonPdf ? '改存PDF再繳交' : '須輸出為PDF檔',
+          passed: hasFile && !isNonPdf,
+          pdfPenalty: hasFile && isNonPdf
         });
 
         items.push({
@@ -2450,7 +2722,7 @@
       if (taskKey === 't2') {
         const s = examSet.t2;
         const p1 = parsed && parsed.pages && parsed.pages[0];
-        const isLandscape3 = hasFile && !isOdt && parsed.pageCount === 3 && p1 && p1.orientation === 'Landscape';
+        const isLandscape3 = hasFile && !isNonPdf && parsed.pageCount === 3 && p1 && p1.orientation === 'Landscape';
         const txt = hasFile ? parsed.fullText : '';
         const hTxt = hasFile ? parsed.headerText : '';
         const fTxt = hasFile ? parsed.footerText : '';
@@ -2460,11 +2732,11 @@
           symbol: '●',
           points: 10,
           label: '採 A4 尺寸報表紙「每張 2 頁」列印輸出為 PDF（共三張橫向）',
-          desc: '目錄製作必須於列印設定選擇「每張 2 頁」並輸出為 PDF；若上傳 ODT，系統雖自動修正版面預覽，仍依規定扣分。',
-          detail: !hasFile ? '尚未上傳檔案' : isOdt ? '偵測為 .odt（已自動轉為每張 2 頁 PDF 預覽，仍依規定扣 10 分）' : `偵測：${parsed.pageCount} 張｜方向：${p1 ? p1.orientation : '未知'}`,
-          shortTip: isOdt ? '改以每張2頁列印成PDF' : '設定每張2頁橫向(共3張)',
+          desc: '目錄製作必須於列印設定選擇「每張 2 頁」並輸出為 PDF；若上傳 ODT 或 DOCX，系統雖自動修正版面預覽，仍依規定扣分。',
+          detail: !hasFile ? '尚未上傳檔案' : isNonPdf ? `偵測為 ${srcExtName}（已自動轉為每張 2 頁 PDF 預覽，仍依規定扣 10 分）` : `偵測：${parsed.pageCount} 張｜方向：${p1 ? p1.orientation : '未知'}`,
+          shortTip: isNonPdf ? '改以每張2頁列印成PDF' : '設定每張2頁橫向(共3張)',
           passed: isLandscape3,
-          pdfPenalty: hasFile && isOdt
+          pdfPenalty: hasFile && isNonPdf
         });
 
         const hasCoverAndToc = txt.includes('報告文章實務') && txt.includes('目錄') && txt.includes('圖目錄');
@@ -2528,7 +2800,8 @@
         const p2 = slot2.parsed;
         const expectOri = s.orient === '橫向' ? 'Landscape' : 'Portrait';
 
-        const f1Ok = !!p1 && p1.sourceType !== 'odt' && p1.pageCount === 1 && p1.pages[0]?.orientation === expectOri;
+        const p1NonPdf = !!p1 && p1.sourceType !== 'pdf';
+        const f1Ok = !!p1 && !p1NonPdf && p1.pageCount === 1 && p1.pages[0]?.orientation === expectOri;
         items.push({
           type: 'binary',
           symbol: '◎',
@@ -2536,10 +2809,10 @@
           sourceTag: '檔案一',
           label: `合併列印原始設定列印共一頁（A4 ${s.orient}，須為 PDF）`,
           desc: `標籤規格：${s.grid}，${s.labelDim}。`,
-          detail: !p1 ? '尚未上傳檔案一（原始設定）' : p1.sourceType === 'odt' ? '檔案一為 .odt（未轉 PDF，自動扣分）' : `檔案一：${p1.pageCount} 頁｜方向：${p1.pages[0]?.orientation || '未知'}`,
-          shortTip: !p1 ? '補傳原始設定檔' : p1.sourceType === 'odt' ? '原始設定改存PDF' : `原始設定調為單頁${s.orient}`,
+          detail: !p1 ? '尚未上傳檔案一（原始設定）' : p1NonPdf ? `檔案一為 .${p1.sourceType}（未轉 PDF，自動扣分）` : `檔案一：${p1.pageCount} 頁｜方向：${p1.pages[0]?.orientation || '未知'}`,
+          shortTip: !p1 ? '補傳原始設定檔' : p1NonPdf ? '原始設定改存PDF' : `原始設定調為單頁${s.orient}`,
           passed: f1Ok,
-          pdfPenalty: !!p1 && p1.sourceType === 'odt'
+          pdfPenalty: p1NonPdf
         });
 
         const f1Txt = p1 ? p1.fullText : '';
@@ -2556,7 +2829,8 @@
           passed: hasMergeFields
         });
 
-        const f2Ok = !!p2 && p2.sourceType !== 'odt' && p2.pageCount === 1 && p2.pages[0]?.orientation === expectOri;
+        const p2NonPdf = !!p2 && p2.sourceType !== 'pdf';
+        const f2Ok = !!p2 && !p2NonPdf && p2.pageCount === 1 && p2.pages[0]?.orientation === expectOri;
         items.push({
           type: 'binary',
           symbol: '◎',
@@ -2564,10 +2838,10 @@
           sourceTag: '檔案二',
           label: `合併列印結果列印共一頁（A4 ${s.orient}，須為 PDF）`,
           desc: '合併完成後之資料標籤須輸出於單一頁報表紙上。',
-          detail: !p2 ? '尚未上傳檔案二（合併結果）' : p2.sourceType === 'odt' ? '檔案二為 .odt（未轉 PDF，自動扣分）' : `檔案二：${p2.pageCount} 頁｜方向：${p2.pages[0]?.orientation || '未知'}`,
-          shortTip: !p2 ? '補傳合併結果檔' : p2.sourceType === 'odt' ? '合併結果改存PDF' : `合併結果調為單頁${s.orient}`,
+          detail: !p2 ? '尚未上傳檔案二（合併結果）' : p2NonPdf ? `檔案二為 .${p2.sourceType}（未轉 PDF，自動扣分）` : `檔案二：${p2.pageCount} 頁｜方向：${p2.pages[0]?.orientation || '未知'}`,
+          shortTip: !p2 ? '補傳合併結果檔' : p2NonPdf ? '合併結果改存PDF' : `合併結果調為單頁${s.orient}`,
           passed: f2Ok,
-          pdfPenalty: !!p2 && p2.sourceType === 'odt'
+          pdfPenalty: p2NonPdf
         });
 
         const f2Txt = p2 ? p2.fullText : '';
@@ -2607,7 +2881,7 @@
         const s = examSet.t4;
         const expectOri = s.orient === '橫向' ? 'Landscape' : 'Portrait';
         const p1 = parsed && parsed.pages && parsed.pages[0];
-        const oriPageOk = hasFile && !isOdt && parsed.pageCount === 2 && p1 && p1.orientation === expectOri;
+        const oriPageOk = hasFile && !isNonPdf && parsed.pageCount === 2 && p1 && p1.orientation === expectOri;
         const txt = hasFile ? parsed.fullText : '';
         const hTxt = hasFile ? parsed.headerText : '';
         const fTxt = hasFile ? parsed.footerText : '';
@@ -2618,10 +2892,10 @@
           points: 50,
           label: `以「${s.orient}」列印，答案列印結果共二頁（A4、四邊界 3cm）`,
           desc: '版面方向或總頁數不符（非 2 頁）依評審表 ★ 標註直接扣 50 分。',
-          detail: !hasFile ? '尚未上傳檔案' : isOdt ? '偵測為 .odt（未輸出為 2 頁 PDF）' : `偵測：${parsed.pageCount} 頁｜方向：${p1 ? p1.orientation : '未知'}`,
-          shortTip: isOdt ? '改輸出為2頁PDF' : `版面調為${s.orient}共2頁`,
+          detail: !hasFile ? '尚未上傳檔案' : isNonPdf ? `偵測為 ${srcExtName}（未輸出為 2 頁 PDF）` : `偵測：${parsed.pageCount} 頁｜方向：${p1 ? p1.orientation : '未知'}`,
+          shortTip: isNonPdf ? '改輸出為2頁PDF' : `版面調為${s.orient}共2頁`,
           passed: oriPageOk,
-          pdfPenalty: hasFile && isOdt
+          pdfPenalty: hasFile && isNonPdf
         });
 
         const titleNoSpace = s.title.replace(/\s+/g, '');
@@ -2868,7 +3142,7 @@
       els.summaryTabBtn.textContent = isBatch ? '批量統整表與複製' : '總成績單與匯出';
       els.singleScoreChip.style.display = isBatch ? 'none' : 'flex';
       els.batchScoreChip.style.display = isBatch ? 'flex' : 'none';
-      els.uploadBtn.textContent = isBatch ? '批量上傳 PDF / ODT' : '上傳 PDF / ODT';
+      els.uploadBtn.textContent = isBatch ? '批量上傳 PDF / ODT / DOCX' : '上傳 PDF / ODT / DOCX';
 
       if (isBatch) {
         ['t1', 't2', 't3', 't4'].forEach(k => {
@@ -2904,7 +3178,7 @@
           fChip.textContent = '未上傳';
           fChip.className = 'file-type-chip';
         } else if (task.convertedFromOdt) {
-          fChip.textContent = 'ODT→PDF';
+          fChip.textContent = `${(task.fileType || 'ODT').toUpperCase()}→PDF`;
           fChip.className = 'file-type-chip is-odt';
         } else {
           fChip.textContent = 'PDF';
@@ -3059,12 +3333,12 @@
         els.dropZone.style.display = 'block';
         if (state.mode === 'batch') {
           els.dropzoneTitle.textContent = isDual
-            ? '批量模式（合併列印）：一次上傳全部考生的 _1、_2 檔案，自動配對並依內容區分原始設定與合併結果'
-            : `批量模式：拖曳或一次選取多份「${SUBTASKS[k].title}」PDF / ODT 檔案`;
+            ? '批量模式（合併列印）：一次上傳全部考生的 _1、_2 檔案（PDF/ODT/DOCX），自動配對並區分原始設定與合併結果'
+            : `批量模式：拖曳或一次選取多份「${SUBTASKS[k].title}」PDF / ODT / DOCX 檔案`;
         } else {
           els.dropzoneTitle.textContent = isDual
-            ? '拖曳或點擊上傳「合併列印」雙檔（原始設定 + 合併結果）'
-            : `拖曳或點擊上傳「${SUBTASKS[k].title}」PDF 或 ODT 考卷`;
+            ? '拖曳或點擊上傳「合併列印」雙檔（原始設定 + 合併結果，支援 PDF / ODT / DOCX）'
+            : `拖曳或點擊上傳「${SUBTASKS[k].title}」PDF、ODT 或 DOCX 考卷`;
         }
         return;
       }
@@ -3188,11 +3462,11 @@
         const sc = computeSubtaskScore(k);
         let fmt = '未上傳';
         if (task.isDual) {
-          const f1 = task.slots.f1.parsed ? (task.slots.f1.convertedFromOdt ? 'ODT→PDF' : 'PDF') : '缺';
-          const f2 = task.slots.f2.parsed ? (task.slots.f2.convertedFromOdt ? 'ODT→PDF' : 'PDF') : '缺';
+          const f1 = task.slots.f1.parsed ? (task.slots.f1.convertedFromOdt ? `${(task.slots.f1.fileType || 'ODT').toUpperCase()}→PDF` : 'PDF') : '缺';
+          const f2 = task.slots.f2.parsed ? (task.slots.f2.convertedFromOdt ? `${(task.slots.f2.fileType || 'ODT').toUpperCase()}→PDF` : 'PDF') : '缺';
           fmt = `設定:${f1} / 結果:${f2}`;
         } else if (task.parsed) {
-          fmt = task.convertedFromOdt ? 'ODT→PDF' : 'PDF';
+          fmt = task.convertedFromOdt ? `${(task.fileType || 'ODT').toUpperCase()}→PDF` : 'PDF';
         }
 
         const failedItems = [];
@@ -3328,12 +3602,12 @@
       if (taskObj.isDual) {
         const f1 = taskObj.slots.f1;
         const f2 = taskObj.slots.f2;
-        const s1 = f1.parsed ? (f1.convertedFromOdt ? 'ODT→PDF' : f1.fileType.toUpperCase()) : '缺檔';
-        const s2 = f2.parsed ? (f2.convertedFromOdt ? 'ODT→PDF' : f2.fileType.toUpperCase()) : '缺檔';
+        const s1 = f1.parsed ? (f1.convertedFromOdt ? `${(f1.fileType || 'ODT').toUpperCase()}→PDF` : f1.fileType.toUpperCase()) : '缺檔';
+        const s2 = f2.parsed ? (f2.convertedFromOdt ? `${(f2.fileType || 'ODT').toUpperCase()}→PDF` : f2.fileType.toUpperCase()) : '缺檔';
         return `設定:${s1} / 結果:${s2}`;
       }
       if (!taskObj.parsed) return '未上傳';
-      return taskObj.convertedFromOdt ? 'ODT→PDF' : taskObj.fileType.toUpperCase();
+      return taskObj.convertedFromOdt ? `${(taskObj.fileType || 'ODT').toUpperCase()}→PDF` : taskObj.fileType.toUpperCase();
     }
 
     function collectBatchRows() {
@@ -3425,7 +3699,7 @@
         els.batchSummaryBody.innerHTML = `
           <tr>
             <td colspan="9" class="ctr" style="padding:28px; color:var(--text-muted);">
-              ${totalCount === 0 ? '尚未在批量模式下上傳檔案，請先切換至子題分頁一次上傳多個 PDF / ODT 檔案。' : '目前篩選條件下無符合資料。'}
+              ${totalCount === 0 ? '尚未在批量模式下上傳檔案，請先切換至子題分頁一次上傳多個 PDF / ODT / DOCX 檔案。' : '目前篩選條件下無符合資料。'}
             </td>
           </tr>
         `;
@@ -3501,20 +3775,20 @@
 
       slot.fileName = file.name;
       slot.pageNum = 1;
-      slot.fitWidth = true;
-
-      if (ext === 'odt') {
-        const odtParsed = await OdtAnalyzer.analyze(buf, file.name);
-        const pdfBytes = await OdtToPdfConverter.convert(odtParsed, taskKey, getCurrentSet());
+      if (ext === 'odt' || ext === 'docx') {
+        const parsedRaw = ext === 'docx'
+          ? await DocxAnalyzer.analyze(buf, file.name)
+          : await OdtAnalyzer.analyze(buf, file.name);
+        const pdfBytes = await OdtToPdfConverter.convert(parsedRaw, taskKey, getCurrentSet());
         const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
         slot.convertedPdfUrl = URL.createObjectURL(pdfBlob);
 
         const pdfRes = await PdfAnalyzer.analyze(pdfBytes.buffer, file.name);
-        slot.fileType = 'odt';
+        slot.fileType = ext;
         slot.convertedFromOdt = true;
         slot.pdfDoc = pdfRes.pdfDoc;
         slot.parsed = {
-          ...odtParsed,
+          ...parsedRaw,
           pageCount: pdfRes.parsed.pageCount,
           pages: pdfRes.parsed.pages
         };
@@ -3525,7 +3799,7 @@
         slot.pdfDoc = pdfRes.pdfDoc;
         slot.parsed = pdfRes.parsed;
       } else {
-        throw new Error(`不支援的檔案格式「.${ext}」，請上傳 PDF 或 ODT`);
+        throw new Error(`不支援的檔案格式「.${ext}」，請上傳 PDF、ODT 或 DOCX`);
       }
     }
 
@@ -3917,7 +4191,7 @@
       if (slot && slot.convertedPdfUrl) {
         const a = document.createElement('a');
         a.href = slot.convertedPdfUrl;
-        a.download = (slot.fileName || 'converted').replace(/\.odt$/i, '') + '_系統轉換.pdf';
+        a.download = (slot.fileName || 'converted').replace(/\.(odt|docx)$/i, '') + '_系統轉換.pdf';
         a.click();
       }
     });

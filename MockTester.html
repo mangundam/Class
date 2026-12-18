@@ -108,7 +108,7 @@
             margin-top: 10px;
             text-align: center;
             box-sizing: border-box;
-            touch-action: manipulation; /* 取消手機 300ms 點擊延遲 */
+            touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -185,11 +185,10 @@
             cursor: pointer;
             font-size: 1em;
             line-height: 1.5;
-            touch-action: manipulation; /* 取消手機 300ms 點擊延遲 */
-            -webkit-tap-highlight-color: transparent; /* 取消手機點擊高光 */
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        /* 只有在支援滑鼠的設備才啟用 Hover 效果，避免手機點擊後卡灰色 */
         @media (hover: hover) {
             .option-btn:hover:not(.wrong):not(.correct) {
                 background-color: #e9ecef;
@@ -197,7 +196,6 @@
             }
         }
 
-        /* 答錯與答對狀態 (加入 !important 與取消動畫，達到瞬間切換) */
         .option-btn.wrong {
             background-color: #f8d7da !important;
             border-color: var(--error-color) !important;
@@ -214,6 +212,53 @@
 
         .question-solved .option-btn {
             pointer-events: none;
+        }
+
+        /* 解析按鈕與內容區塊 */
+        .explanation-wrapper {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .question-solved .explanation-wrapper {
+            display: block;
+        }
+
+        .explanation-btn {
+            background-color: #f1f8f6;
+            color: var(--primary-color);
+            border: 1px solid var(--success-color);
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-size: 0.95em;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (hover: hover) {
+            .explanation-btn:hover {
+                background-color: var(--success-color);
+                color: #ffffff;
+            }
+        }
+
+        .explanation-box {
+            display: none;
+            margin-top: 12px;
+            padding: 15px;
+            background-color: #f1f8f6;
+            border-left: 4px solid var(--success-color);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 0.95em;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .explanation-box.visible {
+            display: block;
         }
 
         /* 結果區域 */
@@ -286,7 +331,7 @@
         
         <div id="selectionArea" style="display: none;">
             <div class="form-group">
-                <label for="yearSelect">年份</label>
+                <label for="yearSelect">年份 (最新在上)</label>
                 <select id="yearSelect" class="form-control" onchange="populateExams()"></select>
             </div>
             <div class="form-group">
@@ -550,15 +595,41 @@
                 optionsHTML += `<button class="option-btn" onclick="checkAnswer(this, ${index}, '${currentNewLetter}', '${newCorrectOpt}')">(${currentNewLetter}) ${parsedOptText}</button>`;
             });
 
+            // 若該題有解析內容，才建立解析按鈕與區塊
+            let explanationHTML = '';
+            if (q.解析 && q.解析.toString().trim() !== '') {
+                const parsedExplanation = parseImages(escapeHTML(q.解析.toString().trim()));
+                explanationHTML = `
+                    <div class="explanation-wrapper">
+                        <button class="explanation-btn" onclick="toggleExplanation(${index}, this)">顯示解析</button>
+                        <div class="explanation-box" id="exp-${index}">${parsedExplanation}</div>
+                    </div>
+                `;
+            }
+
             card.innerHTML = `
                 <div style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 10px;">題號：${q.題號 || (index + 1)}</div>
                 <div class="question-title">${parsedTitle}</div>
                 <div class="options-list">
                     ${optionsHTML}
                 </div>
+                ${explanationHTML}
             `;
             container.appendChild(card);
         });
+    }
+
+    function toggleExplanation(qIndex, btnElement) {
+        const expBox = document.getElementById(`exp-${qIndex}`);
+        if (!expBox) return;
+
+        if (expBox.classList.contains('visible')) {
+            expBox.classList.remove('visible');
+            btnElement.textContent = '顯示解析';
+        } else {
+            expBox.classList.add('visible');
+            btnElement.textContent = '隱藏解析';
+        }
     }
 
     function checkAnswer(btnElement, qIndex, selectedOpt, correctOpt) {

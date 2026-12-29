@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>大圖與多頁 PDF 精確尺寸裁切工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; max-width: 860px; margin: 30px auto; background: #f0f2f5; line-height: 1.6; color: #222; }
+        .card { background: white; padding: 28px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #1a202c; }
+        .input-group { margin: 14px 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+        .input-item { display: flex; align-items: center; gap: 6px; }
+        .checkbox-item { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 4px 0; font-size: 14px; }
+        .checkbox-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #28a745; }
+        input[type="number"], select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; font-family: inherit; }
+        input[type="number"] { width: 82px; }
+        input[type="file"] { padding: 14px; border: 2px dashed #90a4ae; border-radius: 8px; width: 100%; box-sizing: border-box; cursor: pointer; background: #f8fafc; }
+        input[type="file"]:hover { border-color: #28a745; background: #f1f8f3; }
+        button { background: #28a745; color: white; border: none; padding: 12px 26px; cursor: pointer; border-radius: 6px; font-size: 16px; font-weight: bold; transition: 0.2s; font-family: inherit; margin-top: 4px; }
+        button:hover:not(:disabled) { background: #218838; }
+        button:disabled { background: #cbd5e0; cursor: not-allowed; }
+        #status { margin-top: 16px; padding: 12px 15px; border-radius: 6px; background: #e9ecef; font-size: 14px; }
+        .preview-box { margin-top: 18px; border: 1px solid #ddd; border-radius: 8px; padding: 15px; background: #fafafa; display: none; }
+        .thumb-grid { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+        .thumb-card { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 8px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .thumb-wrapper { position: relative; display: inline-block; line-height: 0; border: 1px solid #bbb; }
+        .thumb-wrapper canvas { max-width: 340px; max-height: 240px; width: auto; height: auto; display: block; }
+        .grid-overlay { position: absolute; inset: 0; display: grid; pointer-events: none; }
+        .grid-cell { border: 1px dashed rgba(220, 38, 38, 0.85); box-sizing: border-box; }
+        .thumb-label { margin-top: 6px; font-size: 13px; color: #555; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>大圖與多頁 PDF 精確尺寸拼裝工具</h2>
+    <p>上傳 <strong>PDF 檔案</strong>（支援多頁）或<strong>圖片</strong>，設定「最終拼起來」的實際公分數與 A4 邊界，自動切割為 A4 拼貼版：</p>
+
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*">
+
+    <div class="input-group">
+        <div class="input-item">
+            <label for="targetW">最終成品寬度 (cm):</label>
+            <input type="number" id="targetW" value="76.0" step="0.1" min="1">
+        </div>
+        <div class="input-item">
+            <label for="targetH">最終成品高度 (cm):</label>
+            <input type="number" id="targetH" value="52.0" step="0.1" min="1">
+        </div>
+        <div class="input-item">
+            <label for="marginSize">邊界大小 (cm):</label>
+            <input type="number" id="marginSize" value="0.5" step="0.1" min="0" max="9.0">
+        </div>
+    </div>
+
+    <div class="input-group">
+        <div class="input-item">
+            <label for="pageSelect">輸出頁面:</label>
+            <select id="pageSelect" disabled>
+                <option value="all">全部頁面</option>
+            </select>
+        </div>
+        <div class="input-item">
+            <label for="dpiSelect">輸出畫質:</label>
+            <select id="dpiSelect">
+                <option value="150">150 DPI（快速）</option>
+                <option value="200" selected>200 DPI（標準清晰）</option>
+                <option value="300">300 DPI（超高畫質）</option>
+            </select>
+        </div>
+        <label class="checkbox-item">
+            <input type="checkbox" id="showPageLabel" checked>
+            顯示頁數與行列標記
+        </label>
+    </div>
+
+    <button id="downloadBtn" disabled>產生包含裁切線的 A4 拼貼 PDF</button>
+
+    <div id="status">請先上傳 PDF 或圖片檔案...</div>
+    <div id="preview-info" class="preview-box"></div>
+</div>
+
+<script>
+    const { jsPDF } = window.jspdf;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const A4_W_CM = 21.0;
+    const A4_H_CM = 29.7;
+
+    const fileInput = document.getElementById('fileInput');
+    const targetWInput = document.getElementById('targetW');
+    const targetHInput = document.getElementById('targetH');
+    const marginInput = document.getElementById('marginSize');
+    const pageSelect = document.getElementById('pageSelect');
+    const dpiSelect = document.getElementById('dpiSelect');
+    const showPageLabelInput = document.getElementById('showPageLabel');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const status = document.getElementById('status');
+    const previewInfo = document.getElementById('preview-info');
+
+    let loadedType = null; // 'pdf' | 'image'
+    let pdfDoc = null;
+    let imgObj = null;
+    let baseFileName = 'poster';
+    let thumbCanvases = [];
+
+    fileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        baseFileName = file.name.replace(/\.[^/.]+$/, '');
+        downloadBtn.disabled = true;
+        previewInfo.style.display = 'none';
+        thumbCanvases = [];
+        loadedType = null;
+        pdfDoc = null;
+        imgObj = null;
+
+        try {
+            if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                status.innerText = "正在讀取 PDF 檔案與頁面資訊...";
+                const arrayBuffer = await file.arrayBuffer();
+                pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                loadedType = 'pdf';
+
+                // 偵測第 1 頁實體尺寸 (1 pt = 2.54 / 72 cm)
+                const firstPage = await pdfDoc.getPage(1);
+                const vp = firstPage.getViewport({ scale: 1 });
+                const detectedW = +(vp.width * 2.54 / 72).toFixed(1);
+                const detectedH = +(vp.height * 2.54 / 72).toFixed(1);
+                if (detectedW > 0 && detectedH > 0) {
+                    targetWInput.value = detectedW;
+                    targetHInput.value = detectedH;
+                }
+
+                // 建立頁面選單
+                pageSelect.innerHTML = `<option value="all">全部頁面（共 ${pdfDoc.numPages} 頁）</option>`;
+                for (let p = 1; p <= pdfDoc.numPages; p++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(p);
+                    opt.textContent = `僅第 ${p} 頁`;
+                    pageSelect.appendChild(opt);
+                }
+                pageSelect.disabled = pdfDoc.numPages <= 1;
+
+                // 產生各頁縮圖
+                for (let p = 1; p <= pdfDoc.numPages; p++) {
+                    const page = await pdfDoc.getPage(p);
+                    const baseVp = page.getViewport({ scale: 1 });
+                    const thumbScale = 340 / Math.max(baseVp.width, baseVp.height);
+                    const thumbVp = page.getViewport({ scale: thumbScale });
+
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(thumbVp.width);
+                    c.height = Math.round(thumbVp.height);
+                    const cctx = c.getContext('2d');
+                    cctx.fillStyle = '#ffffff';
+                    cctx.fillRect(0, 0, c.width, c.height);
+                    await page.render({ canvasContext: cctx, viewport: thumbVp }).promise;
+                    thumbCanvases.push({ pageNum: p, canvas: c });
+                }
+
+                calculateLayout();
+            } else {
+                status.innerText = "正在讀取圖片...";
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    imgObj = new Image();
+                    imgObj.onload = () => {
+                        loadedType = 'image';
+                        pageSelect.innerHTML = `<option value="all">單張圖片（共 1 頁）</option>`;
+                        pageSelect.disabled = true;
+
+                        const thumbScale = 340 / Math.max(imgObj.width, imgObj.height);
+                        const c = document.createElement('canvas');
+                        c.width = Math.round(imgObj.width * thumbScale);
+                        c.height = Math.round(imgObj.height * thumbScale);
+                        const cctx = c.getContext('2d');
+                        cctx.fillStyle = '#ffffff';
+                        cctx.fillRect(0, 0, c.width, c.height);
+                        cctx.drawImage(imgObj, 0, 0, c.width, c.height);
+                        thumbCanvases.push({ pageNum: 1, canvas: c });
+
+                        calculateLayout();
+                    };
+                    imgObj.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        } catch (err) {
+            console.error(err);
+            status.innerText = "讀取檔案失敗，請確認檔案未加密或損毀：" + err.message;
+        }
+    };
+
+    [targetWInput, targetHInput, marginInput, pageSelect].forEach(el => {
+        el.addEventListener('input', calculateLayout);
+        el.addEventListener('change', calculateLayout);
+    });
+    showPageLabelInput.addEventListener('change', calculateLayout);
+
+    function getSelectedPages() {
+        const total = loadedType === 'pdf' ? pdfDoc.numPages : 1;
+        if (pageSelect.value === 'all') {
+            return Array.from({ length: total }, (_, i) => i + 1);
+        }
+        return [parseInt(pageSelect.value, 10)];
+    }
+
+    function getValidatedParams() {
+        const tw = parseFloat(targetWInput.value);
+        const th = parseFloat(targetHInput.value);
+        const margin = parseFloat(marginInput.value);
+
+        if (isNaN(tw) || isNaN(th) || tw <= 0 || th <= 0) {
+            return { error: "請輸入大於 0 的成品寬度與高度。" };
+        }
+        if (isNaN(margin) || margin < 0) {
+            return { error: "邊界大小不可小於 0 cm。" };
+        }
+        const usableW = A4_W_CM - margin * 2;
+        const usableH = A4_H_CM - margin * 2;
+        if (usableW <= 0 || usableH <= 0) {
+            return { error: "邊界大小過大（須小於 10.5 cm），無法在 A4 紙張上容納任何圖面。" };
+        }
+        return { tw, th, margin, usableW, usableH };
+    }
+
+    function calculateLayout() {
+        if (!loadedType) return;
+
+        const params = getValidatedParams();
+        if (params.error) {
+            previewInfo.style.display = 'none';
+            downloadBtn.disabled = true;
+            status.innerText = params.error;
+            return;
+        }
+
+        const { tw, th, margin, usableW, usableH } = params;
+        const showPageLabel = showPageLabelInput.checked;
+
+        // 依扣除邊界後的 A4 可列印區計算欄列數（減去 1e-9 避免浮點數誤差多切一欄/列）
+        const cols = Math.max(1, Math.ceil((tw / usableW) - 1e-9));
+        const rows = Math.max(1, Math.ceil((th / usableH) - 1e-9));
+        const pieceW = tw / cols;
+        const pieceH = th / rows;
+        const actualMarginX = (A4_W_CM - pieceW) / 2;
+        const actualMarginY = (A4_H_CM - pieceH) / 2;
+        const sheetsPerPage = cols * rows;
+        const selectedPages = getSelectedPages();
+        const totalSheets = sheetsPerPage * selectedPages.length;
+
+        downloadBtn.disabled = false;
+        previewInfo.style.display = 'block';
+        previewInfo.innerHTML = `
+            <strong>拼裝預估：</strong><br>
+            來源檔案：${loadedType === 'pdf' ? `PDF（共 ${pdfDoc.numPages} 頁）` : '圖片（1 頁）'}，本次輸出 <b>${selectedPages.length} 頁</b>｜頁數標記：<b>${showPageLabel ? '開啟' : '關閉'}</b><br>
+            A4 可列印區：${usableW.toFixed(1)} × ${usableH.toFixed(1)} cm（設定單側邊界 ${margin.toFixed(1)} cm）<br>
+            單頁分割方式：${cols}（橫向欄） × ${rows}（縱向列） = <b>${sheetsPerPage} 張 A4 / 頁</b><br>
+            總計列印張數：<b>${totalSheets} 張 A4</b>（每格圖面：${pieceW.toFixed(2)} × ${pieceH.toFixed(2)} cm；置中實際留白：左右各 ${actualMarginX.toFixed(2)} cm、上下各 ${actualMarginY.toFixed(2)} cm）
+            <div class="thumb-grid" id="thumbGrid"></div>
+        `;
+
+        const thumbGrid = document.getElementById('thumbGrid');
+        thumbCanvases.forEach(item => {
+            if (!selectedPages.includes(item.pageNum)) return;
+            const card = document.createElement('div');
+            card.className = 'thumb-card';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'thumb-wrapper';
+            wrapper.appendChild(item.canvas);
+
+            const overlay = document.createElement('div');
+            overlay.className = 'grid-overlay';
+            overlay.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            overlay.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+            for (let i = 0; i < sheetsPerPage; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                overlay.appendChild(cell);
+            }
+            wrapper.appendChild(overlay);
+
+            const label = document.createElement('div');
+            label.className = 'thumb-label';
+            label.textContent = loadedType === 'pdf' ? `第 ${item.pageNum} 頁（切割為 ${cols}×${rows}）` : `預覽（切割為 ${cols}×${rows}）`;
+
+            card.appendChild(wrapper);
+            card.appendChild(label);
+            thumbGrid.appendChild(card);
+        });
+
+        status.innerText = "準備就緒，點擊按鈕產生包含裁切線的 A4 拼貼 PDF。";
+    }
+
+    // 使用 Canvas 產生繁體中文頁首標記圖，避免 jsPDF 預設字型亂碼
+    function createHeaderLabelDataUrl(text, semiTransparent = false) {
+        const c = document.createElement('canvas');
+        c.width = 900;
+        c.height = 44;
+        const ctx = c.getContext('2d');
+        ctx.font = 'bold 22px "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (semiTransparent) {
+            const metrics = ctx.measureText(text);
+            const padX = 18;
+            const boxW = Math.min(c.width, metrics.width + padX * 2);
+            const boxX = (c.width - boxW) / 2;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fillRect(boxX, 4, boxW, c.height - 8);
+            ctx.fillStyle = '#333333';
+        } else {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.fillStyle = '#666666';
+        }
+
+        ctx.fillText(text, c.width / 2, c.height / 2);
+        return c.toDataURL('image/png');
+    }
+
+    async function renderSourcePageToCanvas(pageNum, targetPxW, targetPxH) {
+        const sourceCanvas = document.createElement('canvas');
+        sourceCanvas.width = targetPxW;
+        sourceCanvas.height = targetPxH;
+        const sctx = sourceCanvas.getContext('2d');
+        sctx.fillStyle = '#ffffff';
+        sctx.fillRect(0, 0, targetPxW, targetPxH);
+
+        if (loadedType === 'pdf') {
+            const page = await pdfDoc.getPage(pageNum);
+            const baseVp = page.getViewport({ scale: 1 });
+            const scaleX = targetPxW / baseVp.width;
+            const scaleY = targetPxH / baseVp.height;
+
+            if (Math.abs(scaleX - scaleY) < 0.002) {
+                const viewport = page.getViewport({ scale: scaleX });
+                await page.render({ canvasContext: sctx, viewport }).promise;
+            } else {
+                await page.render({
+                    canvasContext: sctx,
+                    viewport: baseVp,
+                    transform: [scaleX, 0, 0, scaleY, 0, 0]
+                }).promise;
+            }
+        } else {
+            sctx.drawImage(imgObj, 0, 0, targetPxW, targetPxH);
+        }
+        return sourceCanvas;
+    }
+
+    downloadBtn.onclick = async () => {
+        const params = getValidatedParams();
+        if (params.error) {
+            status.innerText = params.error;
+            return;
+        }
+
+        const { tw, th, margin, usableW, usableH } = params;
+        const showPageLabel = showPageLabelInput.checked;
+        const dpi = parseInt(dpiSelect.value, 10);
+        const selectedPages = getSelectedPages();
+        const totalDocPages = loadedType === 'pdf' ? pdfDoc.numPages : 1;
+
+        const cols = Math.max(1, Math.ceil((tw / usableW) - 1e-9));
+        const rows = Math.max(1, Math.ceil((th / usableH) - 1e-9));
+        const pieceW = tw / cols; // cm
+        const pieceH = th / rows; // cm
+
+        const targetPxW = Math.round((tw / 2.54) * dpi);
+        const targetPxH = Math.round((th / 2.54) * dpi);
+
+        downloadBtn.disabled = true;
+        fileInput.disabled = true;
+
+        try {
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const tileCanvas = document.createElement('canvas');
+            const tctx = tileCanvas.getContext('2d');
+
+            const sw = targetPxW / cols;
+            const sh = targetPxH / rows;
+            tileCanvas.width = Math.round(sw);
+            tileCanvas.height = Math.round(sh);
+
+            let isFirstOutputSheet = true;
+
+            for (const pageNum of selectedPages) {
+                status.innerText = `正在以 ${dpi} DPI 渲染第 ${pageNum} 頁（共 ${totalDocPages} 頁）...`;
+                await new Promise(r => setTimeout(r, 30));
+
+                const sourceCanvas = await renderSourcePageToCanvas(pageNum, targetPxW, targetPxH);
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (!isFirstOutputSheet) pdf.addPage();
+                        isFirstOutputSheet = false;
+
+                        tctx.fillStyle = '#ffffff';
+                        tctx.fillRect(0, 0, tileCanvas.width, tileCanvas.height);
+                        tctx.drawImage(
+                            sourceCanvas,
+                            c * sw, r * sh, sw, sh,
+                            0, 0, tileCanvas.width, tileCanvas.height
+                        );
+
+                        const imgData = tileCanvas.toDataURL('image/jpeg', 0.93);
+
+                        // 置中放置於 A4 (210 x 297 mm)
+                        const marginX = (210 - pieceW * 10) / 2;
+                        const marginY = (297 - pieceH * 10) / 2;
+                        pdf.addImage(imgData, 'JPEG', marginX, marginY, pieceW * 10, pieceH * 10);
+
+                        // 繪製裁切線（白邊足夠時畫在圖面外側並自動縮短避免超出紙張）
+                        pdf.setDrawColor(120, 120, 120);
+                        pdf.setLineWidth(0.15);
+                        const markLen = 5; // 5mm
+                        const x1 = marginX, x2 = marginX + pieceW * 10;
+                        const y1 = marginY, y2 = marginY + pieceH * 10;
+
+                        if (marginX >= 2.5 && marginY >= 2.5) {
+                            const gap = 1.0; // 距圖面 1mm
+                            const lenX = Math.min(markLen, marginX - gap - 0.5);
+                            const lenY = Math.min(markLen, marginY - gap - 0.5);
+                            // 左上外側
+                            pdf.line(x1 - gap - lenX, y1, x1 - gap, y1);
+                            pdf.line(x1, y1 - gap - lenY, x1, y1 - gap);
+                            // 右上外側
+                            pdf.line(x2 + gap, y1, x2 + gap + lenX, y1);
+                            pdf.line(x2, y1 - gap - lenY, x2, y1 - gap);
+                            // 左下外側
+                            pdf.line(x1 - gap - lenX, y2, x1 - gap, y2);
+                            pdf.line(x1, y2 + gap, x1, y2 + gap + lenY);
+                            // 右下外側
+                            pdf.line(x2 + gap, y2, x2 + gap + lenX, y2);
+                            pdf.line(x2, y2 + gap, x2, y2 + gap + lenY);
+                        } else {
+                            // 滿版或邊距極小時畫在內側角落
+                            pdf.line(x1, y1, x1 + markLen, y1); pdf.line(x1, y1, x1, y1 + markLen);
+                            pdf.line(x2, y1, x2 - markLen, y1); pdf.line(x2, y1, x2, y1 + markLen);
+                            pdf.line(x1, y2, x1 + markLen, y2); pdf.line(x1, y2, x1, y2 - markLen);
+                            pdf.line(x2, y2, x2 - markLen, y2); pdf.line(x2, y2, x2, y2 - markLen);
+                        }
+
+                        // 依勾選狀態決定是否繪製頁首辨識標記
+                        if (showPageLabel) {
+                            const pagePrefix = loadedType === 'pdf' ? `第 ${pageNum} 頁（共 ${totalDocPages} 頁）｜ ` : '';
+                            const labelText = `${pagePrefix}第 ${r + 1} 列, 第 ${c + 1} 欄`;
+
+                            let labelH, labelW, labelY, semiTransparent = false;
+                            if (marginY >= 7.0) {
+                                labelH = 4.9;
+                                labelW = 100;
+                                labelY = Math.max(1.5, Math.min(4.0, marginY - labelH - 1.5));
+                            } else if (marginY >= 4.0) {
+                                labelH = marginY - 1.0;
+                                labelW = labelH * (900 / 44);
+                                labelY = 0.5;
+                            } else {
+                                labelH = 4.5;
+                                labelW = labelH * (900 / 44);
+                                labelY = marginY + 1.5;
+                                semiTransparent = true;
+                            }
+
+                            const labelX = (210 - labelW) / 2;
+                            const labelImg = createHeaderLabelDataUrl(labelText, semiTransparent);
+                            pdf.addImage(labelImg, 'PNG', labelX, labelY, labelW, labelH);
+                        }
+                    }
+                }
+
+                // 釋放該頁大畫布記憶體
+                sourceCanvas.width = 0;
+                sourceCanvas.height = 0;
+            }
+
+            const pageTag = pageSelect.value === 'all' ? '全頁' : `P${pageSelect.value}`;
+            const labelState = showPageLabel ? '含頁數標記' : '不含頁數標記';
+            pdf.save(`${baseFileName}_${tw}x${th}cm_${pageTag}_A4拼貼.pdf`);
+            status.innerText = `PDF 產生完成！共輸出 ${cols * rows * selectedPages.length} 張 A4 頁面（單側邊界 ${margin.toFixed(1)} cm，${labelState}）。`;
+        } catch (err) {
+            console.error(err);
+            status.innerText = "產生 PDF 時發生錯誤（可嘗試降低輸出 DPI）：" + err.message;
+        } finally {
+            downloadBtn.disabled = false;
+            fileInput.disabled = false;
+        }
+    };
+</script>
+
+</body>
+</html>

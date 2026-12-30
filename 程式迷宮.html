@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>程式迷宮挑戰</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & SYSTEM FONTS (Zero External CDN Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-canvas: #f9fafb;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --run-green: #16a34a;
+      --run-green-dark: #15803d;
+      --stop-red: #dc2626;
+      --stop-red-dark: #b91c1c;
+
+      /* Block palette */
+      --cat-hat: #16a34a;
+      --cat-move: #3b82f6;
+      --cat-left: #0d9488;
+      --cat-right: #0891b2;
+      --cat-loop: #7c3aed;
+      --cat-until: #6d28d9;
+      --cat-if: #d97706;
+      --cat-ifelse: #ea580c;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.22);
+      --font-sans: system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button, input, select { font-family: inherit; font-size: inherit; }
+    button { cursor: pointer; border: none; background: transparent; color: inherit; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* =====================================================================
+       APP SHELL & CONSOLIDATED TOP COMMAND HEADER
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .top-header {
+      min-height: 52px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding: 5px 10px;
+      gap: 6px;
+      z-index: 60;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .cmd-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 14.5px;
+      white-space: nowrap;
+      color: var(--text-main);
+      margin-right: 2px;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      width: 28px;
+      height: 30px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      transition: all 0.12s ease;
+    }
+    .nav-arrow:hover:not(:disabled) {
+      background: #e2e8f0;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .level-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: background 0.12s ease;
+    }
+    .level-pill-btn:hover { background: #dbeafe; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cmd-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .cmd-btn:hover:not(:disabled) {
+      background: #e2e8f0;
+      border-color: var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-run {
+      background: var(--run-green);
+      color: #fff;
+      border-color: var(--run-green-dark);
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 2px 0 var(--run-green-dark);
+    }
+    .btn-run:hover:not(:disabled) { background: var(--run-green-dark); color: #fff; }
+
+    .btn-stop {
+      background: var(--stop-red);
+      color: #fff;
+      border-color: var(--stop-red-dark);
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 2px 0 var(--stop-red-dark);
+    }
+    .btn-stop:hover:not(:disabled) { background: var(--stop-red-dark); color: #fff; }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #1d4ed8;
+      font-weight: 800;
+      box-shadow: 0 2px 0 #1d4ed8;
+    }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; color: #fff; }
+
+    .speed-btn {
+      min-width: 40px;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      font-weight: 800;
+    }
+    .speed-btn:hover:not(:disabled) { background: #dbeafe; }
+
+    .cmd-btn.danger-arm {
+      background: #dc2626;
+      color: #fff;
+      border-color: #b91c1c;
+    }
+
+    .cmd-btn.hint-active {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fcd34d;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: var(--border-soft);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .skip-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #dc2626;
+      display: none;
+    }
+    .skip-dot.visible { display: block; }
+
+    /* =====================================================================
+       MAIN 3-PANE FULL-VIEWPORT WORKSPACE (Zero Outer Scroll, Zero Bottom Bar)
+       Left: Maze Stage | Middle: Compact Toolbox | Right: Freeform 2D Canvas
+       ===================================================================== */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: clamp(320px, 35%, 450px) 158px 1fr;
+      gap: 8px;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ---------------------------------------------------------------------
+       PANE 1: MAZE STAGE (Full-height, compact top badge only)
+       --------------------------------------------------------------------- */
+    .mission-strip {
+      padding: 7px 11px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+    }
+
+    .mission-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .mission-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .count-pill.good {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #047857;
+    }
+
+    .mission-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .loose-note {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #b45309;
+      white-space: nowrap;
+    }
+
+    .maze-stage-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: #e2e8f0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #mazeSvg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    /* Non-blocking floating banner anchored near the TOP of the Maze Stage */
+    .stage-banner {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      box-shadow: var(--shadow-md);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 25;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .stage-banner.open { display: flex; }
+    .stage-banner.error { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+    .stage-banner.win { border-color: #86efac; background: #f0fdf4; color: #166534; }
+    .banner-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+    /* ---------------------------------------------------------------------
+       PANE 2: COMPACT TOOLBOX (158px)
+       --------------------------------------------------------------------- */
+    .panel-head {
+      height: 32px;
+      min-height: 32px;
+      padding: 0 9px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .toolbox-wrap {
+      flex: 1;
+      position: relative;
+      overflow-y: auto;
+      padding: 7px 6px 12px;
+      background: #f8fafc;
+    }
+
+    .tb-cat-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 5px 0 5px 2px;
+    }
+    .tb-cat-title:first-child { margin-top: 1px; }
+
+    .tb-item {
+      cursor: grab;
+      margin-bottom: 9px;
+      touch-action: none;
+      display: flex;
+      align-items: flex-start;
+    }
+    .tb-item:active { cursor: grabbing; }
+
+    /* Scale mini previews cleanly to fit narrow 158px toolbox */
+    .tb-item .pz-piece { min-height: 28px; font-size: 11px; padding: 3px 8px; gap: 4px; }
+    .tb-item .pz-c-head,
+    .tb-item .pz-c-body-wrap,
+    .tb-item .pz-c-mid,
+    .tb-item .pz-c-foot { min-width: 138px !important; max-width: 142px; }
+    .tb-item .pz-c-inner { min-width: 118px; min-height: 18px; padding: 3px 2px 4px 0; }
+    .tb-item .pz-empty-mouth { font-size: 9.5px; padding: 2px 5px; margin: 1px 0 1px 5px; }
+    .tb-item .pz-c-foot { height: 11px; min-height: 11px; }
+    .tb-item .pz-select { font-size: 10px; padding: 1px 4px; pointer-events: none; }
+
+    .trash-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(220, 38, 38, 0.88);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      text-align: center;
+      padding: 8px;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .trash-overlay.visible { display: flex; }
+    .trash-overlay.hover { background: rgba(185, 28, 28, 0.96); }
+
+    /* ---------------------------------------------------------------------
+       PANE 3: SPACIOUS FREEFORM 2D BLOCK CANVAS
+       --------------------------------------------------------------------- */
+    .freeform-canvas {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      touch-action: none;
+    }
+
+    .canvas-stack {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      touch-action: none;
+    }
+
+    .canvas-stack.fixed-root {
+      z-index: 5;
+    }
+
+    .canvas-stack.floating {
+      z-index: 10;
+      filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.14));
+      transition: filter 0.12s ease;
+    }
+    .canvas-stack.floating:hover {
+      z-index: 15;
+      filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.2));
+    }
+
+    .hat-meta-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-muted);
+      border: 1px solid var(--border-soft);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .hat-row {
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Pulse empty notch under fixed start hat when clicking Run with empty chain */
+    @keyframes notchPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+      50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.8); }
+    }
+    .hat-pulse .pz-hat {
+      animation: notchPulse 0.45s ease-in-out 3;
+    }
+
+    /* =====================================================================
+       AUTHENTIC INTERLOCKING PUZZLE-PIECE BLOCKS
+       ===================================================================== */
+    .puzzle-node {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      margin-bottom: -1px;
+    }
+
+    .puzzle-node.exec-active > .pz-piece {
+      filter: brightness(1.12);
+      box-shadow: 0 0 0 3px #f59e0b, 0 0 14px rgba(245, 158, 11, 0.72);
+      z-index: 20;
+    }
+    .puzzle-node.exec-error > .pz-piece {
+      box-shadow: 0 0 0 3px #ef4444, 0 0 14px rgba(239, 68, 68, 0.72);
+      z-index: 21;
+    }
+
+    .pz-piece {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 0 11px;
+      min-height: 34px;
+      white-space: nowrap;
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.28), inset 0 -1.5px 0 rgba(0,0,0,0.18);
+      cursor: grab;
+      touch-action: none;
+    }
+    .pz-piece:active { cursor: grabbing; }
+
+    .pz-hat {
+      background: var(--cat-hat);
+      border-radius: 18px 18px 6px 6px;
+      min-height: 40px;
+      padding: 6px 14px;
+      cursor: default;
+    }
+
+    .pin-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.22);
+      margin-left: 4px;
+    }
+
+    .pz-cmd { border-radius: 6px; padding-top: 3px; padding-bottom: 3px; }
+    .pz-c-head { border-radius: 6px 6px 6px 0; min-width: 178px; padding: 3px 10px 3px 11px; }
+    .pz-c-body-wrap { display: flex; align-items: stretch; position: relative; min-width: 178px; }
+    .pz-c-rail { width: 13px; flex-shrink: 0; box-shadow: inset 1px 0 0 rgba(255,255,255,0.18), inset -1px 0 0 rgba(0,0,0,0.14); }
+    .pz-c-inner { flex: 1; min-height: 32px; min-width: 152px; padding: 5px 4px 7px 0; display: flex; flex-direction: column; align-items: flex-start; position: relative; }
+    .pz-empty-mouth { font-size: 10.5px; font-weight: 700; color: var(--text-soft); border: 1.5px dashed #cbd5e1; background: rgba(255,255,255,0.82); border-radius: 6px; padding: 3px 9px; margin: 2px 0 2px 7px; pointer-events: none; }
+    .pz-c-mid { border-radius: 0 6px 6px 0; min-height: 26px; min-width: 178px; padding: 0 11px; font-size: 11.5px; }
+    .pz-c-foot { border-radius: 0 6px 6px 6px; height: 15px; min-height: 15px; min-width: 178px; padding: 0; }
+
+    .pz-tab-out {
+      position: absolute;
+      left: 15px;
+      bottom: -6px;
+      width: 22px;
+      height: 7px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .pz-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(255,255,255,0.96);
+      color: var(--text-main);
+      border: none;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pz-eval-badge { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #fff; margin-left: 2px; }
+    .pz-eval-badge.true { color: #059669; }
+    .pz-eval-badge.false { color: #dc2626; }
+    .pz-loop-badge { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,0.24); color: #fff; }
+
+    .snap-indicator {
+      position: fixed;
+      height: 7px;
+      border-radius: 4px;
+      background: #06b6d4;
+      box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(6, 182, 212, 0.95);
+      pointer-events: none;
+      z-index: 900;
+      display: none;
+    }
+    .snap-indicator.visible { display: block; }
+
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.94;
+      filter: drop-shadow(0 14px 26px rgba(15, 23, 42, 0.28));
+      display: none;
+    }
+    .drag-ghost.visible { display: block; }
+
+    /* =====================================================================
+       POPOVERS (Anchored beneath Header Buttons) & MODALS
+       ===================================================================== */
+    .anchored-popover {
+      position: fixed;
+      top: 56px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow-lg);
+      padding: 13px;
+      z-index: 90;
+      display: none;
+    }
+    .anchored-popover.open { display: block; }
+
+    .level-popover { left: 12px; width: min(720px, 94vw); max-height: calc(100vh - 70px); overflow-y: auto; }
+    .hint-popover { right: 12px; width: min(360px, 92vw); }
+
+    .popover-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; margin-bottom: 9px; border-bottom: 1px solid var(--border-soft); font-weight: 800; font-size: 13.5px; }
+    .stage-group { margin-bottom: 10px; }
+    .stage-group:last-child { margin-bottom: 0; }
+    .stage-group-label { font-size: 11.5px; font-weight: 800; color: var(--text-muted); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+    .level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .lvl-tile { border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-subtle); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .lvl-tile:hover { border-color: #2563eb; background: #eff6ff; }
+    .lvl-tile.current { border: 2px solid #2563eb; background: #eff6ff; }
+    .lvl-tile.done { border-color: #6ee7b7; background: #ecfdf5; }
+    .lvl-num { font-size: 13px; font-weight: 800; }
+    .lvl-name { font-size: 10px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .stars-inline { display: inline-flex; align-items: center; gap: 1px; }
+
+    .hint-body-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 9px; padding: 10px 12px; color: #78350f; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+    .hint-foot { display: flex; align-items: center; justify-content: space-between; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--bg-card); border-radius: 15px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); width: min(640px, 100%); max-height: calc(100vh - 36px); display: flex; flex-direction: column; overflow: hidden; }
+    .modal-head { padding: 12px 16px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot { padding: 10px 16px; border-top: 1px solid var(--border-soft); display: flex; justify-content: flex-end; gap: 8px; background: var(--bg-subtle); }
+
+    .custom-grid { display: grid; grid-template-columns: 180px 1fr; gap: 14px; }
+    .preview-box { background: #f1f5f9; border: 1px solid var(--border-soft); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .preview-circle { width: 112px; height: 112px; border-radius: 50%; background: #fff; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; }
+    .form-lbl { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; display: block; }
+    .opt-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip-opt { padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); background: var(--bg-subtle); }
+    .chip-opt.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
+    .swatch.active { box-shadow: 0 0 0 2.5px #0f172a; transform: scale(1.08); }
+    .txt-input { width: 100%; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
+
+    .sc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .sc-card { background: var(--bg-subtle); border: 1px solid var(--border-soft); border-radius: 10px; padding: 8px; text-align: center; }
+    .sc-val { font-size: 20px; font-weight: 800; color: #2563eb; }
+    .sc-lbl { font-size: 11px; font-weight: 700; color: var(--text-soft); }
+    .sc-matrix { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+    .sc-cell { border: 1px solid var(--border-soft); background: #f8fafc; border-radius: 6px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; font-size: 10.5px; font-weight: 700; }
+    .sc-cell.done { background: #ecfdf5; border-color: #6ee7b7; }
+
+    .spotlight-layer { position: fixed; inset: 0; z-index: 300; display: none; }
+    .spotlight-layer.open { display: block; }
+    .spotlight-ring { position: fixed; border-radius: 12px; border: 3px solid #38bdf8; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.56); pointer-events: none; transition: all 0.22s ease; }
+    .spotlight-card { position: fixed; width: min(340px, 90vw); background: #fff; border-radius: 12px; box-shadow: var(--shadow-lg); padding: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 301; transition: all 0.22s ease; }
+
+    .toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #0f172a;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.16s ease;
+      z-index: 1200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 150px 1fr; grid-template-rows: 46% 54%; }
+      .stage-panel { grid-column: 1 / -1; }
+      .custom-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- CONSOLIDATED UNIFIED TOP COMMAND HEADER (ALL BUTTONS LIVE HERE) -->
+    <header class="top-header" id="spTopBar">
+      <!-- Left: Title & Level Navigation -->
+      <div class="cmd-group">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <span>程式迷宮挑戰</span>
+        </div>
+        <button id="prevLevelBtn" class="nav-arrow" type="button" title="上一關" aria-label="上一關">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="levelJumpBtn" class="level-pill-btn" type="button" aria-expanded="false">
+          <span id="hdrStageDot" class="dot" style="background:#3b82f6;"></span>
+          <span id="hdrLevelText">關卡 1 / 20</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button id="nextLevelBtn" class="nav-arrow" type="button" title="下一關" aria-label="下一關">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- Center: Execution & Workspace Actions -->
+      <div class="cmd-group">
+        <button id="runBtn" class="cmd-btn btn-run" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+          <span>執行</span>
+        </button>
+        <button id="stopBtn" class="cmd-btn btn-stop" type="button" style="display:none;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <span>停止</span>
+        </button>
+        <button id="stepBtn" class="cmd-btn" type="button" title="單步執行">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5,4 15,12 5,20" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          <span>單步</span>
+        </button>
+        <button id="resetBtn" class="cmd-btn" type="button" title="重設角色位置">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>重設</span>
+        </button>
+        <button id="speedBtn" class="cmd-btn speed-btn" type="button" title="切換執行速度">1x</button>
+
+        <span class="divider-v"></span>
+
+        <button id="undoBtn" class="cmd-btn" type="button" disabled title="復原上一步">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          <span>復原</span>
+        </button>
+        <button id="redoBtn" class="cmd-btn" type="button" disabled title="重做下一步">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          <span>重做</span>
+        </button>
+        <button id="tidyBtn" class="cmd-btn" type="button" title="整齊排列畫布上的未接積木">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>整理</span>
+        </button>
+        <button id="clearBtn" class="cmd-btn" type="button" title="清空所有積木">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          <span id="clearBtnText">清空</span>
+        </button>
+      </div>
+
+      <!-- Right: Utilities & Modals -->
+      <div class="cmd-group">
+        <button id="hintBtn" class="cmd-btn" type="button" aria-expanded="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.1V17h6v-.2c0-.8.3-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+          <span>提示</span>
+        </button>
+        <button id="openCustomBtn" class="cmd-btn" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span>角色</span>
+        </button>
+        <button id="muteToggleBtn" class="cmd-btn" type="button" aria-label="音效開關">
+          <svg id="muteIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"></svg>
+          <span id="muteLabel">音效</span>
+        </button>
+        <button id="openScoreBtn" class="cmd-btn" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/><path d="M4 22h16"/><path d="M12 15v7"/></svg>
+          <span id="scoreBtnLabel">成績單</span>
+        </button>
+        <button id="openTutorialBtn" class="cmd-btn" type="button" title="教學導覽" aria-label="教學導覽">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+          <span id="tutorialSkipDot" class="skip-dot" title="先前略過教學"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LEVEL JUMP POPOVER (Anchored directly beneath top-left pill) -->
+    <div id="levelPopover" class="anchored-popover level-popover" role="dialog" aria-label="自由跳選關卡">
+      <div class="popover-head">
+        <span>自由跳選關卡（全 20 關開放）</span>
+        <button id="closePopoverBtn" class="cmd-btn" style="height:26px;font-size:11px;" type="button">關閉</button>
+      </div>
+      <div id="levelPopoverBody"></div>
+    </div>
+
+    <!-- 3-TIER PROGRESSIVE HINT POPOVER (Anchored directly beneath Hint button) -->
+    <div id="hintPopover" class="anchored-popover hint-popover" role="dialog" aria-label="解題提示">
+      <div class="popover-head">
+        <span id="hintTierLabel">提示 1 / 3：方向引導</span>
+        <button id="hintCloseBtn" class="cmd-btn" style="height:24px;font-size:11px;padding:0 7px;" type="button">收起</button>
+      </div>
+      <div class="hint-body-box" id="hintText"></div>
+      <div class="hint-foot">
+        <span id="hintDots" style="font-size:11px;color:var(--text-soft);font-weight:700;">第 1 階</span>
+        <button id="hintNextBtn" class="cmd-btn btn-primary" style="height:28px;font-size:12px;" type="button">下一階提示</button>
+      </div>
+    </div>
+
+    <!-- MAIN 3-PANE WORKSPACE (NO BOTTOM BARS!) -->
+    <main class="workspace">
+      <!-- PANE 1: MAZE STAGE -->
+      <section class="panel stage-panel" id="spStage">
+        <div class="mission-strip">
+          <div class="mission-top">
+            <div id="goalTitle" class="mission-title">第 1 關：直線起步</div>
+            <span id="countPill" class="count-pill">已連接 0 / 建議 2</span>
+          </div>
+          <div class="mission-desc">
+            <span id="goalDesc">使用前進積木走到終點。</span>
+            <span id="looseNote" class="loose-note"></span>
+          </div>
+        </div>
+        <div class="maze-stage-wrap">
+          <svg id="mazeSvg" viewBox="0 0 320 320" preserveAspectRatio="xMidYMid meet"></svg>
+          <!-- Non-blocking banner near TOP of Maze Stage -->
+          <div id="stageBanner" class="stage-banner" role="status">
+            <span id="stageBannerText"></span>
+            <div id="stageBannerActions" class="banner-actions"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 2: COMPACT TOOLBOX -->
+      <section class="panel" id="spToolbox">
+        <div class="panel-head">
+          <span>積木盒</span>
+          <span style="font-size:10px;color:var(--text-soft);font-weight:700;">拖出或單擊</span>
+        </div>
+        <div class="toolbox-wrap" id="toolboxWrap">
+          <div id="toolboxContent"></div>
+          <div id="trashOverlay" class="trash-overlay">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            <span>放開刪除</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 3: SPACIOUS FREEFORM 2D BLOCK CANVAS -->
+      <section class="panel" id="spCanvasPanel">
+        <div class="freeform-canvas" id="freeformCanvas"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MAGNETIC SNAP INDICATOR & FLOATING DRAG GHOST -->
+  <div id="snapIndicator" class="snap-indicator"></div>
+  <div id="dragGhost" class="drag-ghost"></div>
+
+  <!-- CHARACTER CUSTOMIZER MODAL -->
+  <div id="customModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="角色設定">
+    <div class="modal">
+      <div class="modal-head">
+        <span>角色設定</span>
+        <button id="closeCustomBtn" class="cmd-btn" style="height:26px;" type="button">關閉</button>
+      </div>
+      <div class="modal-body">
+        <div class="custom-grid">
+          <div class="preview-box">
+            <div class="preview-circle">
+              <svg id="charPreviewSvg" width="94" height="94" viewBox="-40 -40 80 80"></svg>
+            </div>
+            <div id="charPreviewName" style="font-weight:800;font-size:13.5px;">圓滾機器人</div>
+            <div style="display:flex;gap:6px;">
+              <button id="prevTurnLeftBtn" class="cmd-btn" style="height:26px;" type="button">左轉</button>
+              <button id="prevTurnRightBtn" class="cmd-btn" style="height:26px;" type="button">右轉</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-lbl" for="charNameInput">角色暱稱</label>
+            <input id="charNameInput" class="txt-input" type="text" maxlength="12" style="margin-bottom:9px;" placeholder="輸入暱稱" />
+            <span class="form-lbl">角色造型</span>
+            <div id="styleOpts" class="opt-row"></div>
+            <span class="form-lbl">主要顏色</span>
+            <div id="primarySwatches" class="opt-row"></div>
+            <span class="form-lbl">點綴顏色</span>
+            <div id="accentSwatches" class="opt-row"></div>
+            <span class="form-lbl">配件裝飾</span>
+            <div id="accOpts" class="opt-row" style="margin-bottom:0;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="saveCustomBtn" class="cmd-btn btn-primary" type="button">套用設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORECARD CERTIFICATE MODAL -->
+  <div id="scoreModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="成績單">
+    <div class="modal">
+      <div class="modal-head">
+        <span>學習成績單與證明圖檔</span>
+        <button id="closeScoreBtn" class="cmd-btn" style="height:26px;" type="button">關閉</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div>
+            <label class="form-lbl" for="scClassInput">班級</label>
+            <input id="scClassInput" class="txt-input" type="text" placeholder="例如：501" />
+          </div>
+          <div>
+            <label class="form-lbl" for="scIdInput">座號 / 學號</label>
+            <input id="scIdInput" class="txt-input" type="text" placeholder="例如：12" />
+          </div>
+          <div>
+            <label class="form-lbl" for="scNameInput">姓名</label>
+            <input id="scNameInput" class="txt-input" type="text" placeholder="請輸入姓名" />
+          </div>
+        </div>
+        <div class="sc-stats">
+          <div class="sc-card"><div id="scDone" class="sc-val">0 / 20</div><div class="sc-lbl">過關數</div></div>
+          <div class="sc-card"><div id="scStars" class="sc-val" style="color:#d97706;">0 / 60</div><div class="sc-lbl">總星數</div></div>
+          <div class="sc-card"><div id="scScore" class="sc-val" style="color:#16a34a;">0 / 100</div><div class="sc-lbl">換算總分</div></div>
+        </div>
+        <div>
+          <span class="form-lbl">全 20 關星星紀錄</span>
+          <div id="scMatrix" class="sc-matrix"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="downloadPngBtn" class="cmd-btn btn-run" type="button">下載成績單圖檔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPOTLIGHT TUTORIAL -->
+  <div id="spotlightLayer" class="spotlight-layer" role="dialog" aria-modal="true">
+    <div id="spotlightRing" class="spotlight-ring"></div>
+    <div id="spotlightCard" class="spotlight-card">
+      <div id="spStepLbl" style="font-size:11.5px;font-weight:800;color:#2563eb;">教學 1 / 4</div>
+      <div id="spText" style="font-size:13px;line-height:1.55;color:#0f172a;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button id="spSkipBtn" class="cmd-btn" style="height:26px;font-size:11.5px;" type="button">跳過教學</button>
+        <div style="display:flex;gap:6px;">
+          <button id="spPrevBtn" class="cmd-btn" style="height:28px;font-size:12px;" type="button">上一步</button>
+          <button id="spNextBtn" class="cmd-btn btn-primary" style="height:28px;font-size:12px;" type="button">下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         1. CONSTANTS & STORAGE KEYS
+         =================================================================== */
+      const K_PROG = 'pmc_v4_progress';
+      const K_DRAFTS = 'pmc_v4_drafts';
+      const K_CHAR = 'pmc_v4_char';
+      const K_MUTE = 'pmc_v4_muted';
+      const K_TUT = 'pmc_v4_tutorial';
+      const K_STUDENT = 'pmc_v4_student';
+      const MAX_STEPS = 200;
+      const HAT_X = 28;
+      const HAT_Y = 24;
+
+      // 0=E(+x), 1=S(+y), 2=W(-x), 3=N(-y)
+      const DIRS = [
+        { dx: 1, dy: 0, deg: 0 },
+        { dx: 0, dy: 1, deg: 90 },
+        { dx: -1, dy: 0, deg: 180 },
+        { dx: 0, dy: -1, deg: -90 }
+      ];
+
+      const STAGES = [
+        { id: 1, name: '順序執行', short: '順序', color: '#3b82f6' },
+        { id: 2, name: '迴圈概念', short: '迴圈', color: '#7c3aed' },
+        { id: 3, name: '條件判斷', short: '判斷', color: '#d97706' },
+        { id: 4, name: '二選一與法則', short: '法則', color: '#ea580c' }
+      ];
+
+      const CHAR_STYLES = [
+        { id: 'bot', name: '圓滾機器人' },
+        { id: 'explorer', name: '冒險探險家' },
+        { id: 'owl', name: '智慧貓頭鷹' },
+        { id: 'frog', name: '幾何小青蛙' }
+      ];
+
+      const ACCS = [
+        { id: 'none', name: '無' },
+        { id: 'cap', name: '鴨舌帽' },
+        { id: 'goggles', name: '護目鏡' },
+        { id: 'scarf', name: '披風' },
+        { id: 'crown', name: '皇冠' }
+      ];
+
+      const PAL_PRI = ['#3b82f6', '#0d9488', '#7c3aed', '#d97706', '#dc2626', '#16a34a', '#db2777', '#334155'];
+      const PAL_ACC = ['#fde047', '#38bdf8', '#4ade80', '#fb923c', '#f472b6', '#ffffff'];
+
+      const MOTION = ['move', 'turnLeft', 'turnRight'];
+      const LOOPS = ['repeat_n', 'repeat_until_goal'];
+      const ALL_BLOCKS = [...MOTION, ...LOOPS, 'if', 'if_else'];
+
+      function gridFromCoords(w, h, coords) {
+        const g = Array.from({ length: h }, () => Array(w).fill('#'));
+        coords.forEach(([x, y]) => { if (y >= 0 && y < h && x >= 0 && x < w) g[y][x] = '.'; });
+        return g;
+      }
+      function gridFromBinary(rows) {
+        return rows.map(r => r.split('').map(ch => ch === '1' ? '.' : '#'));
+      }
+      function rangeLine(x1, y1, x2, y2) {
+        const out = [];
+        if (x1 === x2) {
+          const [a, b] = y1 <= y2 ? [y1, y2] : [y2, y1];
+          for (let y = a; y <= b; y++) out.push([x1, y]);
+        } else {
+          const [a, b] = x1 <= x2 ? [x1, x2] : [x2, x1];
+          for (let x = a; x <= b; x++) out.push([x, y1]);
+        }
+        return out;
+      }
+
+      /* ===================================================================
+         2. 20 MATHEMATICALLY VERIFIED LEVELS ACROSS 4 STAGES
+         =================================================================== */
+      const LEVELS = [
+        // Stage 1: 順序執行
+        { id: 1, stage: 1, title: '直線起步', objective: '拼上 2 個「往前走」抵達終點。', unlocked: MOTION, par: 2,
+          grid: gridFromCoords(5, 5, [[1,2],[2,2],[3,2]]), start: { x: 1, y: 2, dir: 0 }, goal: { x: 3, y: 2 },
+          hints: ['從起點到終點是直線，只需要往前走。', '拖出 2 個藍色「往前走」積木並接在「當開始執行」下方。', '配方：往前走 → 往前走。'] },
+        { id: 2, stage: 1, title: '第一個轉彎', objective: '前進到轉角後向左轉再往上走。', unlocked: MOTION, par: 4,
+          grid: gridFromCoords(5, 5, [[1,3],[2,3],[2,2],[2,1]]), start: { x: 1, y: 3, dir: 0 }, goal: { x: 2, y: 1 },
+          hints: ['先往右走 1 格到轉角。', '面朝右邊想往上走，應該使用「向左轉」。', '配方：往前走 → 向左轉 → 往前走 → 往前走。'] },
+        { id: 3, stage: 1, title: '右轉小巷', objective: '前進兩格後向右轉，走到下方終點。', unlocked: MOTION, par: 5,
+          grid: gridFromCoords(5, 5, [[1,1],[2,1],[3,1],[3,2],[3,3]]), start: { x: 1, y: 1, dir: 0 }, goal: { x: 3, y: 3 },
+          hints: ['先往右走 2 格到最右側轉角。', '轉角處向右轉再往下走 2 格。', '配方：前 → 前 → 右轉 → 前 → 前。'] },
+        { id: 4, stage: 1, title: '階梯前進', objective: '依序左轉與右轉爬上兩層階梯。', unlocked: MOTION, par: 7,
+          grid: gridFromCoords(5, 5, [[1,3],[2,3],[2,2],[3,2],[3,1]]), start: { x: 1, y: 3, dir: 0 }, goal: { x: 3, y: 1 },
+          hints: ['觀察轉彎順序：先往上(左轉)再往右(右轉)。', '到 (3,2) 後再左轉一次即可往上抵達終點。', '配方：前 → 左 → 前 → 右 → 前 → 左 → 前。'] },
+        { id: 5, stage: 1, title: 'S 型走廊', objective: '連續轉彎繞過 S 型長廊。', unlocked: MOTION, par: 12,
+          grid: gridFromCoords(6, 5, [[0,3],[1,3],[1,2],[1,1],[2,1],[3,1],[3,2],[3,3],[4,3]]), start: { x: 0, y: 3, dir: 0 }, goal: { x: 4, y: 3 },
+          hints: ['分成 5 段：右1、上2、右2、下2、右1。', '每次轉向依序是：左、右、右、左。', '配方：前, 左, 前, 前, 右, 前, 前, 右, 前, 前, 左, 前。'] },
+
+        // Stage 2: 迴圈概念
+        { id: 6, stage: 2, title: '重複直走', objective: '使用「重複 N 次」快速走過長廊。', unlocked: [...MOTION, 'repeat_n'], par: 2,
+          grid: gridFromCoords(6, 5, rangeLine(0,2,5,2)), start: { x: 0, y: 2, dir: 0 }, goal: { x: 5, y: 2 },
+          hints: ['起點到終點共有 5 格。', '把 1 個「往前走」放進紫色「重複 5 次」裡面。', '配方：重複 5 次 { 往前走 }。'] },
+        { id: 7, stage: 2, title: '重複轉角', objective: '用迴圈簡化重複前進的兩段路程。', unlocked: [...MOTION, 'repeat_n'], par: 5,
+          grid: gridFromCoords(6, 6, [...rangeLine(0,4,4,4), ...rangeLine(4,1,4,4)]), start: { x: 0, y: 4, dir: 0 }, goal: { x: 4, y: 1 },
+          hints: ['往右要走 4 格，左轉後往上要走 3 格。', '使用兩個「重複 N 次」積木分別控制兩段直線。', '配方：重複 4 次{前} → 左轉 → 重複 3 次{前}。'] },
+        { id: 8, stage: 2, title: '樓梯重複', objective: '找出每一階的重複模式放入迴圈。', unlocked: [...MOTION, 'repeat_n'], par: 5,
+          grid: gridFromCoords(6, 6, [[0,5],[1,5],[1,4],[2,4],[2,3],[3,3],[3,2],[4,2],[4,1]]), start: { x: 0, y: 5, dir: 0 }, goal: { x: 4, y: 1 },
+          hints: ['每一階都是相同的 4 個動作。', '把「前、左、前、右」放進「重複 4 次」。', '配方：重複 4 次 { 前, 左, 前, 右 }。'] },
+        { id: 9, stage: 2, title: '巢狀迴圈 U 型', objective: '挑戰雙層迴圈走完三邊對稱 U 型路。', unlocked: [...MOTION, ...LOOPS], par: 4,
+          grid: gridFromCoords(6, 6, [...rangeLine(1,4,4,4), ...rangeLine(4,1,4,4), ...rangeLine(1,1,4,1)]), start: { x: 1, y: 4, dir: 0 }, goal: { x: 1, y: 1 },
+          hints: ['三邊長度都是 3 格，兩個轉角都是左轉。', '在外層「重複 3 次」裡面放「重複 3 次{前}」和「左轉」。', '配方：重複 3 { 重複 3 { 前 }, 左轉 }。'] },
+        { id: 10, stage: 2, title: '直到終點階梯', objective: '用「重複直到終點」自動爬完階梯。', unlocked: [...MOTION, ...LOOPS], par: 5,
+          grid: gridFromCoords(7, 7, [[1,5],[2,5],[2,4],[3,4],[3,3],[4,3],[4,2],[5,2],[5,1]]), start: { x: 1, y: 5, dir: 0 }, goal: { x: 5, y: 1 },
+          hints: ['改用「重複直到終點」就不用數有幾階。', '把每階模式「前、左、前、右」放入迴圈。', '配方：重複直到終點 { 前, 左, 前, 右 }。'] },
+
+        // Stage 3: 條件判斷
+        { id: 11, stage: 3, title: '轉角感應左轉', objective: '利用「如果左方有路就左轉」自動螺旋到底。', unlocked: [...MOTION, ...LOOPS, 'if'], par: 4,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,6,6,6), ...rangeLine(6,0,6,6), ...rangeLine(0,0,6,0), ...rangeLine(0,0,0,4), ...rangeLine(0,4,4,4), ...rangeLine(4,2,4,4), ...rangeLine(2,2,4,2)]),
+          start: { x: 0, y: 6, dir: 0 }, goal: { x: 2, y: 2 },
+          hints: ['每一個轉角都在角色的左方。', '迴圈裡放：往前走，再檢查如果左方有路就左轉。', '配方：重複直到終點 { 前, 如果左方有路 { 左轉 } }。'] },
+        { id: 12, stage: 3, title: '向右迴旋', objective: '偵測右方有路就右轉，穿越順時針螺旋。', unlocked: [...MOTION, ...LOOPS, 'if'], par: 4,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,0,6,0), ...rangeLine(6,0,6,6), ...rangeLine(0,6,6,6), ...rangeLine(0,2,0,6), ...rangeLine(0,2,4,2), ...rangeLine(4,2,4,4)]),
+          start: { x: 0, y: 0, dir: 0 }, goal: { x: 4, y: 4 },
+          hints: ['所有轉角都在角色的右方。', '把「如果」積木的條件切換成「右方有路」。', '配方：重複直到終點 { 前, 如果右方有路 { 右轉 } }。'] },
+        { id: 13, stage: 3, title: '岔路誘惑左轉', objective: '忽略直走岔路，遇左轉角立即左轉。', unlocked: [...MOTION, ...LOOPS, 'if'], par: 4,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,6,6,6), ...rangeLine(5,0,5,6), ...rangeLine(0,1,5,1), ...rangeLine(1,1,1,4), ...rangeLine(1,4,3,4)]),
+          start: { x: 0, y: 6, dir: 0 }, goal: { x: 3, y: 4 },
+          hints: ['每走到岔路口，左邊都是正確路徑。', '「如果左方有路就左轉」會自動避開死路。', '配方：重複直到終點 { 前, 如果左方有路 { 左轉 } }。'] },
+        { id: 14, stage: 3, title: '見路就轉右', objective: '利用右轉優先避開所有誘惑死路。', unlocked: [...MOTION, ...LOOPS, 'if'], par: 4,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,0,6,0), ...rangeLine(5,0,5,6), ...rangeLine(0,5,5,5), ...rangeLine(1,2,1,5), ...rangeLine(1,2,3,2)]),
+          start: { x: 0, y: 0, dir: 0 }, goal: { x: 3, y: 2 },
+          hints: ['和上一關對稱，只要右方有路就立刻右轉。', '先往前走，再判斷右方是否有路。', '配方：重複直到終點 { 前, 如果右方有路 { 右轉 } }。'] },
+        { id: 15, stage: 3, title: '雙向探測', objective: '同時偵測左方與右方轉角走到終點。', unlocked: [...MOTION, ...LOOPS, 'if'], par: 6,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,6,2,6), ...rangeLine(2,4,2,6), ...rangeLine(2,4,4,4), ...rangeLine(4,2,4,4), ...rangeLine(1,2,4,2), ...rangeLine(1,0,1,2), ...rangeLine(1,0,5,0)]),
+          start: { x: 0, y: 6, dir: 0 }, goal: { x: 5, y: 0 },
+          hints: ['路徑中同時包含左轉與右轉。', '在「往前走」下方並列兩個「如果」積木。', '配方：重複直到 { 前, 如果左{左轉}, 如果右{右轉} }。'] },
+
+        // Stage 4: 二選一與法則
+        { id: 16, stage: 4, title: '進退有據左轉', objective: '使用「如果前方有路…否則左轉」。', unlocked: ALL_BLOCKS, par: 4,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,5,5,5), ...rangeLine(5,1,5,5), ...rangeLine(1,1,5,1), ...rangeLine(1,1,1,3), ...rangeLine(1,3,3,3)]),
+          start: { x: 0, y: 5, dir: 0 }, goal: { x: 3, y: 3 },
+          hints: ['使用橘色 E 型「如果…否則…」積木。', '前方有路就前進，沒路就左轉。', '配方：重複直到 { 如果前{前} 否則{左轉} }。'] },
+        { id: 17, stage: 4, title: '右轉優先', objective: '用「如果前方有路…否則右轉」通關。', unlocked: ALL_BLOCKS, par: 4,
+          grid: gridFromCoords(7, 7, [...rangeLine(0,1,5,1), ...rangeLine(5,1,5,5), ...rangeLine(1,5,5,5), ...rangeLine(1,3,1,5), ...rangeLine(1,3,3,3)]),
+          start: { x: 0, y: 1, dir: 0 }, goal: { x: 3, y: 3 },
+          hints: ['和第 16 關對稱，把否則裡面改成「向右轉」。', '只需要 4 個積木即可優雅通關。', '配方：重複直到 { 如果前{前} 否則{右轉} }。'] },
+        { id: 18, stage: 4, title: '左手法則入門', objective: '實作「左手扶牆法則」避開死胡同。', unlocked: ALL_BLOCKS, par: 6,
+          grid: gridFromBinary(['0000000','0111010','0101010','0101110','0100010','0111110','0000000']),
+          start: { x: 1, y: 5, dir: 0 }, goal: { x: 5, y: 1 },
+          hints: ['優先檢查左邊：左有路就左轉並前進。', '否則如果前方有路就前進，否則向右轉。', '配方：重複直到 { 如果左{左轉,前} 否則{如果前{前} 否則{右轉}} }。'] },
+        { id: 19, stage: 4, title: '右手法則挑戰', objective: '實作「右手扶牆法則」走出迷宮。', unlocked: ALL_BLOCKS, par: 6,
+          grid: gridFromBinary(['0000000','0101110','0101010','0111010','0100010','0111110','0000000']),
+          start: { x: 5, y: 5, dir: 2 }, goal: { x: 1, y: 1 },
+          hints: ['與左手扶牆法則完全對稱，左右對調即可。', '右有路就右轉並前進，否則前有路就前進，否則左轉。', '配方：重複直到 { 如果右{右轉,前} 否則{如果前{前} 否則{左轉}} }。'] },
+        { id: 20, stage: 4, title: '終極迷宮大師', objective: '8x8 終極挑戰！用左手扶牆法則抵達終點。', unlocked: ALL_BLOCKS, par: 6,
+          grid: gridFromBinary(['00000000','01110110','01010100','01011100','01000100','01111100','01000000','00000000']),
+          start: { x: 1, y: 6, dir: 3 }, goal: { x: 6, y: 1 },
+          hints: ['左手扶牆法則能自動處理各種轉角與分支。', '在「重複直到終點」內巢狀使用兩個「如果…否則…」。', '配方：重複直到 { 如果左{左轉,前} 否則{如果前{前} 否則{右轉}} }。'] }
+      ];
+
+      /* ===================================================================
+         3. WEB AUDIO API SYNTHESIZER (Offline, Zero External Files)
+         =================================================================== */
+      let audioCtx = null;
+      function getCtx() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+      function playSound(kind) {
+        if (state.muted) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const t = ctx.currentTime;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        if (kind === 'snap') {
+          o.type = 'triangle'; o.frequency.setValueAtTime(560, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.05);
+          g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06); o.start(t); o.stop(t + 0.065);
+        } else if (kind === 'pop') {
+          o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(640, t + 0.06);
+          g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.start(t); o.stop(t + 0.075);
+        } else if (kind === 'delete') {
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(80, t + 0.09);
+          g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.start(t); o.stop(t + 0.11);
+        } else if (kind === 'hop') {
+          o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(500, t + 0.08);
+          g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.start(t); o.stop(t + 0.13);
+        } else if (kind === 'turn') {
+          o.type = 'sine'; o.frequency.setValueAtTime(430, t); o.frequency.exponentialRampToValueAtTime(290, t + 0.08);
+          g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); o.start(t); o.stop(t + 0.1);
+        } else if (kind === 'bump') {
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.13);
+          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.start(t); o.stop(t + 0.16);
+        } else if (kind === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = ctx.createOscillator(), gn = ctx.createGain();
+            osc.type = 'triangle'; osc.connect(gn); gn.connect(ctx.destination);
+            const st = t + i * 0.085;
+            osc.frequency.setValueAtTime(f, st); gn.gain.setValueAtTime(0.14, st); gn.gain.exponentialRampToValueAtTime(0.001, st + 0.28);
+            osc.start(st); osc.stop(st + 0.3);
+          });
+        }
+      }
+
+      /* ===================================================================
+         4. STATE, FREEFORM DATA MODEL & PERSISTENCE
+         =================================================================== */
+      let uid = 1;
+      const genId = (p = 'b_') => p + (uid++);
+      const clone = o => JSON.parse(JSON.stringify(o));
+      function loadJSON(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
+
+      const state = {
+        levelIdx: 0,
+        rootChain: [],       // Blocks attached beneath fixed 「當開始執行」 hat
+        floatingStacks: [],  // [{ id, x, y, blocks: [...] }]
+        undoStack: [],
+        redoStack: [],
+        drafts: loadJSON(K_DRAFTS, {}),
+        progress: loadJSON(K_PROG, {}),
+        charCfg: Object.assign({ name: '圓滾機器人', style: 'bot', primary: '#3b82f6', accent: '#fde047', accessory: 'none' }, loadJSON(K_CHAR, {})),
+        student: Object.assign({ cls: '', id: '', name: '' }, loadJSON(K_STUDENT, {})),
+        muted: localStorage.getItem(K_MUTE) === '1',
+        tutorialStatus: localStorage.getItem(K_TUT) || 'none',
+        speed: 1,
+        hintTier: 1,
+        clearArmed: false,
+        spawnIdx: 0,
+        running: false,
+        runToken: 0,
+        stepGen: null,
+        stepCount: 0,
+        activeBlockId: null,
+        errorBlockId: null,
+        evalBadges: {},
+        loopBadges: {},
+        logic: { x: 0, y: 0, dir: 0 },
+        anim: { x: 0, y: 0, angle: 0, hop: 0, sx: 1, sy: 1, bx: 0, by: 0 },
+        visited: new Set(),
+        particles: [],
+        flashWall: null,
+        drag: null
+      };
+
+      const snapshotWS = () => clone({ rootChain: state.rootChain, floatingStacks: state.floatingStacks });
+      function pushHistory() {
+        state.undoStack.push(snapshotWS());
+        if (state.undoStack.length > 50) state.undoStack.shift();
+        state.redoStack = [];
+        syncUndoRedo();
+      }
+      function syncUndoRedo() {
+        el.undoBtn.disabled = state.undoStack.length === 0;
+        el.redoBtn.disabled = state.redoStack.length === 0;
+      }
+      const saveProgress = () => { try { localStorage.setItem(K_PROG, JSON.stringify(state.progress)); } catch (e) {} };
+      const saveDrafts = () => {
+        try {
+          state.drafts[LEVELS[state.levelIdx].id] = snapshotWS();
+          localStorage.setItem(K_DRAFTS, JSON.stringify(state.drafts));
+        } catch (e) {}
+      };
+      const saveChar = () => { try { localStorage.setItem(K_CHAR, JSON.stringify(state.charCfg)); } catch (e) {} };
+
+      /* ===================================================================
+         5. DOM REFERENCES
+         =================================================================== */
+      const $ = id => document.getElementById(id);
+      const el = {
+        prevLevelBtn: $('prevLevelBtn'), nextLevelBtn: $('nextLevelBtn'),
+        hdrStageDot: $('hdrStageDot'), hdrLevelText: $('hdrLevelText'),
+        levelJumpBtn: $('levelJumpBtn'), levelPopover: $('levelPopover'),
+        levelPopoverBody: $('levelPopoverBody'), closePopoverBtn: $('closePopoverBtn'),
+
+        runBtn: $('runBtn'), stopBtn: $('stopBtn'), stepBtn: $('stepBtn'),
+        resetBtn: $('resetBtn'), speedBtn: $('speedBtn'),
+        undoBtn: $('undoBtn'), redoBtn: $('redoBtn'),
+        tidyBtn: $('tidyBtn'), clearBtn: $('clearBtn'), clearBtnText: $('clearBtnText'),
+
+        hintBtn: $('hintBtn'), hintPopover: $('hintPopover'),
+        hintTierLabel: $('hintTierLabel'), hintText: $('hintText'),
+        hintDots: $('hintDots'), hintNextBtn: $('hintNextBtn'), hintCloseBtn: $('hintCloseBtn'),
+
+        openCustomBtn: $('openCustomBtn'), openTutorialBtn: $('openTutorialBtn'),
+        tutorialSkipDot: $('tutorialSkipDot'), muteToggleBtn: $('muteToggleBtn'),
+        muteIcon: $('muteIcon'), muteLabel: $('muteLabel'),
+        openScoreBtn: $('openScoreBtn'), scoreBtnLabel: $('scoreBtnLabel'),
+
+        goalTitle: $('goalTitle'), goalDesc: $('goalDesc'),
+        countPill: $('countPill'), looseNote: $('looseNote'),
+        mazeSvg: $('mazeSvg'), stageBanner: $('stageBanner'),
+        stageBannerText: $('stageBannerText'), stageBannerActions: $('stageBannerActions'),
+
+        toolboxWrap: $('toolboxWrap'), toolboxContent: $('toolboxContent'), trashOverlay: $('trashOverlay'),
+        freeformCanvas: $('freeformCanvas'), snapIndicator: $('snapIndicator'), dragGhost: $('dragGhost'), toast: $('toast'),
+
+        customModal: $('customModal'), closeCustomBtn: $('closeCustomBtn'),
+        charPreviewSvg: $('charPreviewSvg'), charPreviewName: $('charPreviewName'),
+        prevTurnLeftBtn: $('prevTurnLeftBtn'), prevTurnRightBtn: $('prevTurnRightBtn'),
+        charNameInput: $('charNameInput'), styleOpts: $('styleOpts'),
+        primarySwatches: $('primarySwatches'), accentSwatches: $('accentSwatches'),
+        accOpts: $('accOpts'), saveCustomBtn: $('saveCustomBtn'),
+
+        scoreModal: $('scoreModal'), closeScoreBtn: $('closeScoreBtn'),
+        scClassInput: $('scClassInput'), scIdInput: $('scIdInput'), scNameInput: $('scNameInput'),
+        scDone: $('scDone'), scStars: $('scStars'), scScore: $('scScore'),
+        scMatrix: $('scMatrix'), downloadPngBtn: $('downloadPngBtn'),
+
+        spotlightLayer: $('spotlightLayer'), spotlightRing: $('spotlightRing'),
+        spotlightCard: $('spotlightCard'), spStepLbl: $('spStepLbl'),
+        spText: $('spText'), spSkipBtn: $('spSkipBtn'), spPrevBtn: $('spPrevBtn'), spNextBtn: $('spNextBtn')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg; el.toast.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+      }
+      const starSvg = (f, sz = 11) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${f ? '#f59e0b' : '#cbd5e1'}"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      const starsRow = (n, sz = 11) => starSvg(n >= 1, sz) + starSvg(n >= 2, sz) + starSvg(n >= 3, sz);
+
+      function renderMuteUI() {
+        el.muteIcon.innerHTML = state.muted
+          ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'
+          : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+        el.muteLabel.textContent = state.muted ? '靜音' : '音效';
+      }
+
+      /* ===================================================================
+         6. ORIGINAL VECTOR CHARACTERS (Explorers / Robot / Owl / Frog)
+         =================================================================== */
+      function getCharSvg(cfg) {
+        const p = cfg.primary || '#3b82f6', a = cfg.accent || '#fde047';
+        let body = '';
+        if (cfg.style === 'explorer') {
+          body = `<circle cx="0" cy="0" r="14.5" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+                  <ellipse cx="-2" cy="0" rx="11" ry="15" fill="${p}" stroke="#0f172a" stroke-width="1.8"/>
+                  <circle cx="8" cy="-4.5" r="2.2" fill="#0f172a"/><circle cx="8" cy="4.5" r="2.2" fill="#0f172a"/>`;
+        } else if (cfg.style === 'owl') {
+          body = `<ellipse cx="0" cy="0" rx="14.5" ry="15" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+                  <circle cx="5" cy="-5.5" r="5" fill="#fff" stroke="#0f172a" stroke-width="1.4"/>
+                  <circle cx="5" cy="5.5" r="5" fill="#fff" stroke="#0f172a" stroke-width="1.4"/>
+                  <circle cx="6.5" cy="-5.5" r="2.2" fill="#0f172a"/><circle cx="6.5" cy="5.5" r="2.2" fill="#0f172a"/>
+                  <polygon points="10,-3 16,0 10,3" fill="#f59e0b" stroke="#0f172a" stroke-width="1.1"/>`;
+        } else if (cfg.style === 'frog') {
+          body = `<ellipse cx="0" cy="0" rx="15" ry="13.5" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+                  <circle cx="7" cy="-9" r="5" fill="${p}" stroke="#0f172a" stroke-width="1.6"/>
+                  <circle cx="7" cy="9" r="5" fill="${p}" stroke="#0f172a" stroke-width="1.6"/>
+                  <circle cx="8.5" cy="-9" r="2.2" fill="#0f172a"/><circle cx="8.5" cy="9" r="2.2" fill="#0f172a"/>`;
+        } else {
+          body = `<circle cx="0" cy="0" r="15" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+                  <rect x="-4" y="-9" width="15" height="18" rx="4" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+                  <circle cx="5" cy="-3.5" r="2.3" fill="#0f172a"/><circle cx="5" cy="3.5" r="2.3" fill="#0f172a"/>
+                  <rect x="-12" y="-17" width="8" height="4" rx="2" fill="${a}" stroke="#0f172a" stroke-width="1.3"/>
+                  <rect x="-12" y="13" width="8" height="4" rx="2" fill="${a}" stroke="#0f172a" stroke-width="1.3"/>`;
+        }
+        let acc = '';
+        if (cfg.accessory === 'crown') acc = `<polygon points="-10,-13 -5,-21 0,-15 5,-21 10,-13" fill="${a}" stroke="#0f172a" stroke-width="1.4"/>`;
+        else if (cfg.accessory === 'goggles') acc = `<rect x="4" y="-9" width="6" height="7" rx="1.5" fill="rgba(255,255,255,0.4)" stroke="${a}" stroke-width="2"/><rect x="4" y="2" width="6" height="7" rx="1.5" fill="rgba(255,255,255,0.4)" stroke="${a}" stroke-width="2"/><line x1="7" y1="-2" x2="7" y2="2" stroke="${a}" stroke-width="1.6"/>`;
+        else if (cfg.accessory === 'scarf') acc = `<polygon points="-12,-10 -24,-15 -24,15 -12,10" fill="${a}" stroke="#0f172a" stroke-width="1.4"/>`;
+        else if (cfg.accessory === 'cap') acc = `<path d="M -10 -12 Q 0 -22 10 -12 Z" fill="${a}" stroke="#0f172a" stroke-width="1.4"/><rect x="6" y="-13" width="8" height="3.5" rx="1.5" fill="${a}" stroke="#0f172a" stroke-width="1.2"/>`;
+        return acc + body + `<polygon points="21,0 15,-4.5 15,4.5" fill="#dc2626" stroke="#fff" stroke-width="1.2"/>`;
+      }
+
+      /* ===================================================================
+         7. PUZZLE BLOCK MODEL, LOOKUP & FREEFORM RENDERER
+         =================================================================== */
+      const BMETA = {
+        move: { color: '#3b82f6', label: '往前走' },
+        turnLeft: { color: '#0d9488', label: '向左轉' },
+        turnRight: { color: '#0891b2', label: '向右轉' },
+        repeat_n: { color: '#7c3aed', label: '重複', hasBody: true },
+        repeat_until_goal: { color: '#6d28d9', label: '重複直到終點', hasBody: true },
+        if: { color: '#d97706', label: '如果', hasBody: true },
+        if_else: { color: '#ea580c', label: '如果', hasBody: true, hasElse: true }
+      };
+
+      function createBlock(type, preset = {}) {
+        const b = { id: genId(), type };
+        if (type === 'repeat_n') { b.count = preset.count || 3; b.body = (preset.body || []).map(x => createBlock(x.type, x)); }
+        else if (type === 'repeat_until_goal') { b.body = (preset.body || []).map(x => createBlock(x.type, x)); }
+        else if (type === 'if') { b.cond = preset.cond || 'pathAhead'; b.body = (preset.body || []).map(x => createBlock(x.type, x)); }
+        else if (type === 'if_else') { b.cond = preset.cond || 'pathAhead'; b.body = (preset.body || []).map(x => createBlock(x.type, x)); b.elseBody = (preset.elseBody || []).map(x => createBlock(x.type, x)); }
+        return b;
+      }
+
+      function countBlocks(list) {
+        let n = 0;
+        for (const b of list) { n++; if (b.body) n += countBlocks(b.body); if (b.elseBody) n += countBlocks(b.elseBody); }
+        return n;
+      }
+
+      function findBlockInList(list, id) {
+        for (let i = 0; i < list.length; i++) {
+          const b = list[i];
+          if (b.id === id) return { arr: list, idx: i, block: b };
+          if (b.body) { const f = findBlockInList(b.body, id); if (f) return f; }
+          if (b.elseBody) { const f = findBlockInList(b.elseBody, id); if (f) return f; }
+        }
+        return null;
+      }
+
+      function findBlockAnywhere(id) {
+        const fRoot = findBlockInList(state.rootChain, id);
+        if (fRoot) return Object.assign({ scope: 'root' }, fRoot);
+        for (const st of state.floatingStacks) {
+          const f = findBlockInList(st.blocks, id);
+          if (f) return Object.assign({ scope: 'float', stackId: st.id, stack: st }, f);
+        }
+        return null;
+      }
+
+      function getContainerArr(cid, br) {
+        if (cid === 'root') return state.rootChain;
+        if (cid.startsWith('float:')) {
+          const sid = cid.slice(6);
+          const st = state.floatingStacks.find(s => s.id === sid);
+          return st ? st.blocks : null;
+        }
+        const f = findBlockAnywhere(cid);
+        return f ? (br === 'elseBody' ? f.block.elseBody : f.block.body) : null;
+      }
+
+      function pruneEmptyFloatingStacks() {
+        state.floatingStacks = state.floatingStacks.filter(s => s.blocks.length > 0);
+      }
+
+      const tabSvg = col => `<svg class="pz-tab-out" viewBox="0 0 22 7"><path d="M0,0 L4,6 L18,6 L22,0 Z" fill="${col}"/></svg>`;
+
+      function renderBlockNode(b, isGhost = false, isTb = false) {
+        const meta = BMETA[b.type];
+        const node = document.createElement('div');
+        let cls = 'puzzle-node';
+        if (!isTb && !isGhost && state.activeBlockId === b.id) cls += ' exec-active';
+        if (!isTb && !isGhost && state.errorBlockId === b.id) cls += ' exec-error';
+        node.className = cls;
+        if (!isTb && !isGhost) node.dataset.blockId = b.id;
+
+        const bindDrag = pe => {
+          if (isGhost) return;
+          pe.addEventListener('pointerdown', e => {
+            if (e.target.closest('select') || e.target.closest('button')) return;
+            e.preventDefault(); e.stopPropagation();
+            if (state.running) return;
+            startPointerDrag(e, isTb ? { kind: 'toolbox', type: b.type } : { kind: 'canvas', blockId: b.id });
+          });
+        };
+
+        const condSel = () => {
+          const s = document.createElement('select'); s.className = 'pz-select';
+          [['pathAhead','前方有路'],['pathLeft','左方有路'],['pathRight','右方有路']].forEach(([v,t]) => {
+            const o = document.createElement('option'); o.value = v; o.textContent = t; if (b.cond === v) o.selected = true; s.appendChild(o);
+          });
+          s.addEventListener('pointerdown', e => e.stopPropagation());
+          s.onchange = () => { pushHistory(); b.cond = s.value; saveDrafts(); };
+          return s;
+        };
+
+        if (!meta.hasBody) {
+          const p = document.createElement('div');
+          p.className = 'pz-piece pz-cmd';
+          p.style.background = meta.color;
+          p.textContent = meta.label;
+          p.insertAdjacentHTML('beforeend', tabSvg(meta.color));
+          bindDrag(p); node.appendChild(p); return node;
+        }
+
+        const head = document.createElement('div');
+        head.className = 'pz-piece pz-c-head';
+        head.style.background = meta.color;
+        if (b.type === 'repeat_n') {
+          head.append('重複 ');
+          const s = document.createElement('select'); s.className = 'pz-select';
+          for (let n = 2; n <= 9; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (Number(b.count) === n) o.selected = true; s.appendChild(o); }
+          s.addEventListener('pointerdown', e => e.stopPropagation());
+          s.onchange = () => { pushHistory(); b.count = Number(s.value); saveDrafts(); };
+          head.appendChild(s); head.append(' 次');
+          if (state.loopBadges[b.id]) { const lb = document.createElement('span'); lb.className = 'pz-loop-badge'; lb.textContent = state.loopBadges[b.id]; head.appendChild(lb); }
+        } else if (b.type === 'repeat_until_goal') {
+          head.append('重複直到終點');
+        } else {
+          head.append('如果 '); head.appendChild(condSel()); head.append(' 就');
+          if (Object.prototype.hasOwnProperty.call(state.evalBadges, b.id)) {
+            const eb = document.createElement('span'); const ok = state.evalBadges[b.id];
+            eb.className = `pz-eval-badge ${ok ? 'true' : 'false'}`; eb.textContent = ok ? '是' : '否'; head.appendChild(eb);
+          }
+        }
+        head.insertAdjacentHTML('beforeend', tabSvg(meta.color));
+        bindDrag(head); node.appendChild(head);
+
+        const w1 = document.createElement('div'); w1.className = 'pz-c-body-wrap';
+        const r1 = document.createElement('div'); r1.className = 'pz-c-rail'; r1.style.background = meta.color;
+        const i1 = document.createElement('div'); i1.className = 'pz-c-inner';
+        if (!isTb && !isGhost) { i1.dataset.container = b.id; i1.dataset.branch = 'body'; }
+        if ((b.body || []).length === 0) i1.innerHTML = `<div class="pz-empty-mouth">${isTb ? '…' : '拖入積木'}</div>`;
+        else b.body.forEach(c => i1.appendChild(renderBlockNode(c, isGhost, isTb)));
+        w1.append(r1, i1); node.appendChild(w1);
+
+        if (meta.hasElse) {
+          const mid = document.createElement('div');
+          mid.className = 'pz-piece pz-c-mid'; mid.style.background = meta.color;
+          mid.textContent = '否則';
+          mid.insertAdjacentHTML('beforeend', tabSvg(meta.color));
+          bindDrag(mid); node.appendChild(mid);
+
+          const w2 = document.createElement('div'); w2.className = 'pz-c-body-wrap';
+          const r2 = document.createElement('div'); r2.className = 'pz-c-rail'; r2.style.background = meta.color;
+          const i2 = document.createElement('div'); i2.className = 'pz-c-inner';
+          if (!isTb && !isGhost) { i2.dataset.container = b.id; i2.dataset.branch = 'elseBody'; }
+          if ((b.elseBody || []).length === 0) i2.innerHTML = `<div class="pz-empty-mouth">${isTb ? '…' : '拖入積木'}</div>`;
+          else b.elseBody.forEach(c => i2.appendChild(renderBlockNode(c, isGhost, isTb)));
+          w2.append(r2, i2); node.appendChild(w2);
+        }
+
+        const foot = document.createElement('div');
+        foot.className = 'pz-piece pz-c-foot'; foot.style.background = meta.color;
+        foot.insertAdjacentHTML('beforeend', tabSvg(meta.color));
+        bindDrag(foot); node.appendChild(foot);
+        return node;
+      }
+
+      function renderToolbox() {
+        const unlocked = LEVELS[state.levelIdx].unlocked;
+        const groups = [
+          { title: '動作', color: '#3b82f6', items: MOTION },
+          { title: '迴圈', color: '#7c3aed', items: LOOPS },
+          { title: '條件', color: '#d97706', items: ['if', 'if_else'] }
+        ];
+        el.toolboxContent.innerHTML = '';
+        groups.forEach(g => {
+          const list = g.items.filter(t => unlocked.includes(t));
+          if (!list.length) return;
+          const t = document.createElement('div'); t.className = 'tb-cat-title';
+          t.innerHTML = `<span class="dot" style="background:${g.color};"></span><span>${g.title}</span>`;
+          el.toolboxContent.appendChild(t);
+          list.forEach(type => {
+            const it = document.createElement('div'); it.className = 'tb-item';
+            it.appendChild(renderBlockNode(createBlock(type), false, true));
+            el.toolboxContent.appendChild(it);
+          });
+        });
+      }
+
+      function renderCanvas() {
+        const lv = LEVELS[state.levelIdx];
+        const usedRoot = countBlocks(state.rootChain);
+        let looseCount = 0;
+        state.floatingStacks.forEach(s => { looseCount += countBlocks(s.blocks); });
+
+        el.countPill.textContent = `已連接 ${usedRoot} / 建議 ${lv.par}`;
+        el.countPill.className = `count-pill${usedRoot > 0 && usedRoot <= lv.par ? ' good' : ''}`;
+        el.looseNote.textContent = looseCount > 0 ? `未接積木：${looseCount}` : '';
+
+        el.freeformCanvas.innerHTML = '';
+
+        // 1. Pinned Fixed Start Hat Chain
+        const rootWrap = document.createElement('div');
+        rootWrap.className = 'canvas-stack fixed-root';
+        rootWrap.id = 'fixedRootStack';
+        rootWrap.style.left = `${HAT_X}px`;
+        rootWrap.style.top = `${HAT_Y}px`;
+
+        const hatRow = document.createElement('div');
+        hatRow.className = 'hat-row';
+        const hat = document.createElement('div');
+        hat.className = 'pz-piece pz-hat';
+        hat.dataset.hat = 'true';
+        hat.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><polygon points="6,4 20,12 6,20"/></svg>
+          <span>當開始執行</span>
+          <span class="pin-chip">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            固定
+          </span>
+          ${tabSvg('#16a34a')}
+        `;
+        hatRow.appendChild(hat);
+        const badge = document.createElement('div');
+        badge.className = 'hat-meta-badge';
+        badge.textContent = `已連接 ${usedRoot}`;
+        hatRow.appendChild(badge);
+        rootWrap.appendChild(hatRow);
+
+        const rootList = document.createElement('div');
+        rootList.style.display = 'flex';
+        rootList.style.flexDirection = 'column';
+        rootList.style.alignItems = 'flex-start';
+        rootList.dataset.container = 'root';
+        rootList.dataset.branch = 'body';
+        state.rootChain.forEach(b => rootList.appendChild(renderBlockNode(b, false, false)));
+        rootWrap.appendChild(rootList);
+        el.freeformCanvas.appendChild(rootWrap);
+
+        // 2. Freely positioned Floating Stacks
+        state.floatingStacks.forEach(st => {
+          const wrap = document.createElement('div');
+          wrap.className = 'canvas-stack floating';
+          wrap.style.left = `${st.x}px`;
+          wrap.style.top = `${st.y}px`;
+          wrap.dataset.container = 'float:' + st.id;
+          wrap.dataset.branch = 'body';
+          st.blocks.forEach(b => wrap.appendChild(renderBlockNode(b, false, false)));
+          el.freeformCanvas.appendChild(wrap);
+        });
+      }
+
+      /* ===================================================================
+         8. TRUE FREEFORM 2D POINTER DRAG, SNAP & AUTO-TIDY
+         =================================================================== */
+      function clampToCanvas(x, y, estW = 160, estH = 60) {
+        const cr = el.freeformCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(8, Math.min(Math.max(8, cr.width - estW - 8), Math.round(x))),
+          y: Math.max(8, Math.min(Math.max(8, cr.height - estH - 8), Math.round(y)))
+        };
+      }
+
+      function startPointerDrag(e, source) {
+        const target = e.currentTarget;
+        const rect = target.getBoundingClientRect();
+        state.drag = {
+          source,
+          sx: e.clientX,
+          sy: e.clientY,
+          offX: source.kind === 'toolbox' ? 18 : e.clientX - rect.left,
+          offY: source.kind === 'toolbox' ? 14 : e.clientY - rect.top,
+          dragging: false,
+          subStack: [],
+          snap: null
+        };
+
+        const onMove = ev => {
+          if (!state.drag) return;
+          if (!state.drag.dragging && Math.hypot(ev.clientX - state.drag.sx, ev.clientY - state.drag.sy) >= 5) {
+            state.drag.dragging = true;
+            el.dragGhost.innerHTML = '';
+            const st = document.createElement('div');
+            st.style.display = 'flex'; st.style.flexDirection = 'column'; st.style.alignItems = 'flex-start';
+
+            if (state.drag.source.kind === 'toolbox') {
+              const blk = createBlock(state.drag.source.type);
+              state.drag.subStack = [blk];
+              st.appendChild(renderBlockNode(blk, true, false));
+            } else {
+              pushHistory();
+              const f = findBlockAnywhere(state.drag.source.blockId);
+              if (f) {
+                state.drag.subStack = f.arr.splice(f.idx);
+                pruneEmptyFloatingStacks();
+              }
+              state.drag.subStack.forEach(blk => st.appendChild(renderBlockNode(blk, true, false)));
+              renderCanvas();
+              el.trashOverlay.classList.add('visible');
+            }
+            el.dragGhost.appendChild(st);
+            el.dragGhost.classList.add('visible');
+          }
+          if (!state.drag.dragging) return;
+          el.dragGhost.style.transform = `translate(${ev.clientX - state.drag.offX}px, ${ev.clientY - state.drag.offY}px)`;
+          updateSnap(ev.clientX, ev.clientY);
+        };
+
+        const onUp = ev => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          const d = state.drag; state.drag = null;
+          el.dragGhost.classList.remove('visible');
+          el.snapIndicator.classList.remove('visible');
+          el.trashOverlay.classList.remove('visible', 'hover');
+          if (!d) return;
+
+          // Single click on toolbox block -> spawn staggered free-floating block to the right of fixed hat
+          if (!d.dragging) {
+            if (d.source.kind === 'toolbox') {
+              pushHistory();
+              const cr = el.freeformCanvas.getBoundingClientRect();
+              const colX = Math.min(Math.max(255, cr.width * 0.45), cr.width - 190);
+              const off = (state.spawnIdx++ % 6) * 24;
+              const pos = clampToCanvas(colX + off, 28 + off, 160, 52);
+              state.floatingStacks.push({ id: genId('fs_'), x: pos.x, y: pos.y, blocks: [createBlock(d.source.type)] });
+              saveDrafts(); renderCanvas(); playSound('pop');
+            }
+            return;
+          }
+
+          // Trash drop
+          if (d.snap && d.snap.trash) {
+            saveDrafts(); renderCanvas(); playSound('delete');
+            showToast('已刪除積木');
+            return;
+          }
+
+          // Magnetic Snap drop
+          if (d.snap) {
+            const arr = getContainerArr(d.snap.cid, d.snap.br);
+            if (arr) {
+              arr.splice(d.snap.idx, 0, ...d.subStack);
+              saveDrafts(); renderCanvas(); playSound('snap');
+              return;
+            }
+          }
+
+          // Freeform drop anywhere inside canvas!
+          const cr = el.freeformCanvas.getBoundingClientRect();
+          const dropX = ev.clientX - cr.left - d.offX;
+          const dropY = ev.clientY - cr.top - d.offY;
+          const pos = clampToCanvas(dropX, dropY, 150, 46);
+          if (d.source.kind === 'toolbox') pushHistory();
+          state.floatingStacks.push({ id: genId('fs_'), x: pos.x, y: pos.y, blocks: d.subStack });
+          saveDrafts(); renderCanvas(); playSound('pop');
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      }
+
+      function updateSnap(px, py) {
+        const tb = el.toolboxWrap.getBoundingClientRect();
+        if (state.drag.source.kind === 'canvas' && px >= tb.left && px <= tb.right && py >= tb.top && py <= tb.bottom) {
+          el.trashOverlay.classList.add('hover'); el.snapIndicator.classList.remove('visible');
+          state.drag.snap = { trash: true }; return;
+        }
+        el.trashOverlay.classList.remove('hover');
+
+        const cands = [];
+        // Below fixed start hat
+        const hat = el.freeformCanvas.querySelector('[data-hat="true"]');
+        if (hat) {
+          const r = hat.getBoundingClientRect();
+          cands.push({ cid: 'root', br: 'body', idx: 0, x: r.left, y: r.bottom, w: 170 });
+        }
+
+        // All containers (rootChain, floatingStacks, nested loop/if mouths)
+        el.freeformCanvas.querySelectorAll('[data-container]').forEach(ce => {
+          const cid = ce.dataset.container, br = ce.dataset.branch || 'body';
+          const r = ce.getBoundingClientRect();
+          if (cid !== 'root' && !cid.startsWith('float:')) {
+            cands.push({ cid, br, idx: 0, x: r.left + 4, y: r.top + 5, w: 146 });
+          }
+          const children = Array.from(ce.children).filter(c => c.dataset && c.dataset.blockId);
+          children.forEach((ch, i) => {
+            const cr = ch.getBoundingClientRect();
+            cands.push({ cid, br, idx: i + 1, x: cr.left, y: cr.bottom, w: Math.max(146, cr.width) });
+          });
+        });
+
+        let best = null, bestD = 38;
+        for (const c of cands) {
+          const dx = Math.max(0, c.x - px, px - (c.x + c.w));
+          const dy = Math.abs(py - c.y);
+          const d = Math.hypot(dx, dy);
+          if (d < bestD) { bestD = d; best = c; }
+        }
+        state.drag.snap = best;
+        if (best) {
+          el.snapIndicator.style.left = `${best.x}px`;
+          el.snapIndicator.style.top = `${best.y - 3}px`;
+          el.snapIndicator.style.width = `${best.w}px`;
+          el.snapIndicator.classList.add('visible');
+        } else {
+          el.snapIndicator.classList.remove('visible');
+        }
+      }
+
+      function tidyFloatingStacks() {
+        if (!state.floatingStacks.length) { showToast('沒有需要整理的未接積木'); return; }
+        pushHistory();
+        const cr = el.freeformCanvas.getBoundingClientRect();
+        const startX = Math.max(255, Math.min(280, cr.width - 210));
+        let curX = startX, curY = 24;
+        state.floatingStacks.forEach(st => {
+          const estH = Math.max(48, countBlocks(st.blocks) * 40 + 16);
+          if (curY + estH > cr.height - 20 && curY > 30) {
+            curY = 24; curX += 205;
+          }
+          const pos = clampToCanvas(curX, curY, 180, estH);
+          st.x = pos.x; st.y = pos.y;
+          curY += estH + 16;
+        });
+        saveDrafts(); renderCanvas(); playSound('snap');
+        showToast('已整齊排列未接積木');
+      }
+
+      /* ===================================================================
+         9. SVG MAZE RENDERER & SMOOTH rAF ANIMATION
+         =================================================================== */
+      const TILE = 56, PAD = 14;
+      const easeInOut = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+      const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+      function renderMaze() {
+        const lv = LEVELS[state.levelIdx];
+        const rows = lv.grid.length, cols = lv.grid[0].length;
+        const vw = cols * TILE + PAD * 2, vh = rows * TILE + PAD * 2;
+        el.mazeSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+        let svg = `<rect x="0" y="0" width="${vw}" height="${vh}" rx="16" fill="#1e293b"/>`;
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const px = PAD + x * TILE, py = PAD + y * TILE;
+            if (lv.grid[y][x] === '#') {
+              const flash = state.flashWall && state.flashWall.x === x && state.flashWall.y === y;
+              svg += `<rect x="${px+2}" y="${py+2}" width="${TILE-4}" height="${TILE-4}" rx="10" fill="${flash ? '#ef4444' : '#334155'}" stroke="#475569" stroke-width="1.5"/>`;
+              if (!flash) svg += `<rect x="${px+8}" y="${py+8}" width="${TILE-16}" height="${TILE-16}" rx="6" fill="#475569" opacity="0.45"/>`;
+            } else {
+              svg += `<rect x="${px+1.5}" y="${py+1.5}" width="${TILE-3}" height="${TILE-3}" rx="8" fill="${(x+y)%2===0 ? '#f8fafc' : '#eef2f6'}" stroke="#cbd5e1" stroke-width="1"/>`;
+            }
+          }
+        }
+        const sx = PAD + lv.start.x * TILE + TILE/2, sy = PAD + lv.start.y * TILE + TILE/2;
+        svg += `<circle cx="${sx}" cy="${sy}" r="11" fill="#dbeafe" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 2"/>`;
+        svg += `<g id="trailLayer"></g>`;
+        const gx = PAD + lv.goal.x * TILE + TILE/2, gy = PAD + lv.goal.y * TILE + TILE/2;
+        svg += `<g transform="translate(${gx},${gy})"><circle r="19" fill="#fde68a" opacity="0.65"/><circle r="13" fill="#f59e0b" stroke="#fff" stroke-width="2.5"/><polygon points="0,-7 2.1,-2.2 7.2,-2.2 3.1,1.1 4.6,6.1 0,3.1 -4.6,6.1 -3.1,1.1 -7.2,-2.2 -2.1,-2.2" fill="#fff"/></g>`;
+        svg += `<ellipse id="actorShadow" cx="0" cy="0" rx="13" ry="6" fill="rgba(15,23,42,0.22)"/>`;
+        svg += `<g id="actorTransform">${getCharSvg(state.charCfg)}</g>`;
+        svg += `<g id="particleLayer"></g>`;
+        el.mazeSvg.innerHTML = svg;
+        syncTrail(); syncActor();
+      }
+
+      function syncTrail() {
+        const l = document.getElementById('trailLayer'); if (!l) return;
+        let h = '';
+        state.visited.forEach(k => { const [x, y] = k.split(',').map(Number); h += `<circle cx="${PAD+x*TILE+TILE/2}" cy="${PAD+y*TILE+TILE/2}" r="4" fill="#2563eb" opacity="0.28"/>`; });
+        l.innerHTML = h;
+      }
+
+      function syncActor() {
+        const tr = document.getElementById('actorTransform'), sh = document.getElementById('actorShadow');
+        if (!tr) return;
+        const cx = PAD + state.anim.x * TILE + TILE/2 + state.anim.bx;
+        const cy = PAD + state.anim.y * TILE + TILE/2 + state.anim.by;
+        if (sh) {
+          const s = Math.max(0.55, 1 - state.anim.hop / 36);
+          sh.setAttribute('cx', cx.toFixed(1)); sh.setAttribute('cy', (cy + 14).toFixed(1));
+          sh.setAttribute('rx', (13 * s).toFixed(1)); sh.setAttribute('ry', (5.5 * s).toFixed(1));
+        }
+        tr.setAttribute('transform', `translate(${cx.toFixed(1)}, ${(cy - state.anim.hop).toFixed(1)}) rotate(${state.anim.angle.toFixed(1)}) scale(${state.anim.sx.toFixed(3)}, ${state.anim.sy.toFixed(3)})`);
+      }
+
+      function spawnParticles(cx, cy, color, count = 10, dust = false) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = dust ? 14 + Math.random() * 14 : 45 + Math.random() * 75;
+          state.particles.push({ x: cx, y: cy, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, r: dust ? 4 : 5, life: 1, color, decay: dust ? 2.5 : 1.3 });
+        }
+      }
+
+      let lastT = performance.now();
+      function pTick(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+        if (state.particles.length) {
+          const pl = document.getElementById('particleLayer'); let h = '';
+          for (let i = state.particles.length - 1; i >= 0; i--) {
+            const p = state.particles[i]; p.x += p.vx*dt; p.y += p.vy*dt; p.life -= p.decay*dt;
+            if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+            h += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r*p.life).toFixed(1)}" fill="${p.color}" opacity="${p.life.toFixed(2)}"/>`;
+          }
+          if (pl) pl.innerHTML = h;
+        }
+        requestAnimationFrame(pTick);
+      }
+      requestAnimationFrame(pTick);
+
+      function tween(ms, tok, fn) {
+        return new Promise(res => {
+          const t0 = performance.now();
+          const step = now => {
+            if (tok !== state.runToken) return res(false);
+            const t = Math.min(1, (now - t0) / ms); fn(t); syncActor();
+            if (t < 1) requestAnimationFrame(step); else res(true);
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      /* ===================================================================
+         10. EXECUTION ENGINE (Executes ONLY rootChain under 當開始執行)
+         =================================================================== */
+      const isOpen = (x, y) => {
+        const g = LEVELS[state.levelIdx].grid;
+        return y >= 0 && y < g.length && x >= 0 && x < g[0].length && g[y][x] !== '#';
+      };
+      const sense = c => {
+        let d = state.logic.dir;
+        if (c === 'pathLeft') d = (d + 3) % 4;
+        if (c === 'pathRight') d = (d + 1) % 4;
+        return isOpen(state.logic.x + DIRS[d].dx, state.logic.y + DIRS[d].dy);
+      };
+      const atGoal = () => { const g = LEVELS[state.levelIdx].goal; return state.logic.x === g.x && state.logic.y === g.y; };
+
+      function* execGen(list) {
+        for (const b of list) {
+          if (atGoal()) return;
+          if (state.stepCount >= MAX_STEPS) { yield { kind: 'limit', id: b.id }; return; }
+          if (b.type === 'move') {
+            state.stepCount++; state.activeBlockId = b.id;
+            const nx = state.logic.x + DIRS[state.logic.dir].dx, ny = state.logic.y + DIRS[state.logic.dir].dy;
+            if (!isOpen(nx, ny)) { yield { kind: 'bump', id: b.id, dx: DIRS[state.logic.dir].dx, dy: DIRS[state.logic.dir].dy, x: nx, y: ny }; return; }
+            const fx = state.logic.x, fy = state.logic.y;
+            state.logic.x = nx; state.logic.y = ny; state.visited.add(`${nx},${ny}`);
+            yield { kind: 'move', fx, fy, tx: nx, ty: ny };
+            if (atGoal()) { yield { kind: 'win' }; return; }
+          } else if (b.type === 'turnLeft') {
+            state.stepCount++; state.activeBlockId = b.id; state.logic.dir = (state.logic.dir + 3) % 4;
+            yield { kind: 'turn', delta: -90 };
+          } else if (b.type === 'turnRight') {
+            state.stepCount++; state.activeBlockId = b.id; state.logic.dir = (state.logic.dir + 1) % 4;
+            yield { kind: 'turn', delta: 90 };
+          } else if (b.type === 'repeat_n') {
+            const total = Number(b.count || 3);
+            for (let i = 1; i <= total; i++) {
+              if (atGoal()) break;
+              state.loopBadges[b.id] = `${i}/${total}`;
+              yield* execGen(b.body || []);
+            }
+            delete state.loopBadges[b.id];
+          } else if (b.type === 'repeat_until_goal') {
+            let guard = 0;
+            while (!atGoal() && guard < MAX_STEPS) { guard++; if (!(b.body || []).length) break; yield* execGen(b.body || []); }
+          } else if (b.type === 'if') {
+            state.activeBlockId = b.id; const ok = sense(b.cond); state.evalBadges[b.id] = ok;
+            yield { kind: 'eval' }; if (ok) yield* execGen(b.body || []);
+          } else if (b.type === 'if_else') {
+            state.activeBlockId = b.id; const ok = sense(b.cond); state.evalBadges[b.id] = ok;
+            yield { kind: 'eval' }; if (ok) yield* execGen(b.body || []); else yield* execGen(b.elseBody || []);
+          }
+        }
+      }
+
+      function showBanner(text, cls, html = '') {
+        el.stageBanner.className = `stage-banner open ${cls}`;
+        el.stageBannerText.textContent = text;
+        el.stageBannerActions.innerHTML = html;
+      }
+      const hideBanner = () => el.stageBanner.classList.remove('open');
+
+      function stopRun() {
+        state.runToken++; state.running = false; state.stepGen = null; state.activeBlockId = null;
+        el.runBtn.style.display = 'inline-flex'; el.stopBtn.style.display = 'none';
+      }
+
+      function resetActor() {
+        stopRun(); hideBanner();
+        const lv = LEVELS[state.levelIdx];
+        state.logic = { x: lv.start.x, y: lv.start.y, dir: lv.start.dir };
+        state.anim = { x: lv.start.x, y: lv.start.y, angle: DIRS[lv.start.dir].deg, hop: 0, sx: 1, sy: 1, bx: 0, by: 0 };
+        state.visited = new Set([`${lv.start.x},${lv.start.y}`]);
+        state.stepCount = 0; state.evalBadges = {}; state.loopBadges = {}; state.errorBlockId = null; state.particles = [];
+        renderMaze(); renderCanvas();
+      }
+
+      async function handleEv(ev, tok) {
+        renderCanvas();
+        if (ev.kind === 'move') {
+          playSound('hop');
+          await tween(410 / state.speed, tok, t => {
+            const e = easeInOut(t); state.anim.x = ev.fx + (ev.tx - ev.fx)*e; state.anim.y = ev.fy + (ev.ty - ev.fy)*e;
+            state.anim.hop = Math.sin(t * Math.PI) * 11;
+            const s = t > 0.85 ? 1 + (1 - (t - 0.85)/0.15)*0.08 : 1; state.anim.sx = s; state.anim.sy = 1/s;
+          });
+          state.anim.hop = 0; state.anim.sx = 1; state.anim.sy = 1;
+          spawnParticles(PAD + ev.fx*TILE + TILE/2, PAD + ev.fy*TILE + TILE/2, '#cbd5e1', 3, true);
+          syncTrail();
+        } else if (ev.kind === 'turn') {
+          playSound('turn'); const a0 = state.anim.angle;
+          await tween(230 / state.speed, tok, t => { state.anim.angle = a0 + ev.delta * easeOut(t); });
+        } else if (ev.kind === 'eval') {
+          await new Promise(r => setTimeout(r, 140 / state.speed));
+        } else if (ev.kind === 'bump') {
+          playSound('bump'); state.errorBlockId = ev.id; state.flashWall = { x: ev.x, y: ev.y };
+          renderMaze(); renderCanvas();
+          showBanner('撞到牆壁了！請檢查轉向或步數。', 'error', `<button class="cmd-btn" style="height:26px;" id="bnRetry">重試</button>`);
+          const rb = $('bnRetry'); if (rb) rb.onclick = resetActor;
+          await tween(340 / state.speed, tok, t => {
+            const push = t < 0.4 ? (t/0.4)*0.28*TILE : ((1-t)/0.6)*0.28*TILE;
+            state.anim.bx = ev.dx * push + (t > 0.35 && t < 0.65 ? Math.sin(t*70)*3 : 0);
+            state.anim.by = ev.dy * push;
+          });
+          state.anim.bx = 0; state.anim.by = 0;
+          spawnParticles(PAD + ev.x*TILE + TILE/2, PAD + ev.y*TILE + TILE/2, '#f87171', 8, false);
+          setTimeout(() => { state.flashWall = null; renderMaze(); }, 250);
+          return 'stop';
+        } else if (ev.kind === 'limit') {
+          state.errorBlockId = ev.id; renderCanvas();
+          showBanner('偵測到無限迴圈，已自動停止。', 'error', `<button class="cmd-btn" style="height:26px;" id="bnRetry">重設</button>`);
+          const rb = $('bnRetry'); if (rb) rb.onclick = resetActor;
+          return 'stop';
+        } else if (ev.kind === 'win') {
+          playSound('win');
+          const gx = PAD + state.logic.x*TILE + TILE/2, gy = PAD + state.logic.y*TILE + TILE/2;
+          spawnParticles(gx, gy, '#f59e0b', 14); spawnParticles(gx, gy, '#16a34a', 10);
+          for (let i = 0; i < 2; i++) await tween(210, tok, t => { state.anim.hop = Math.sin(t * Math.PI) * 14; });
+          state.anim.hop = 0; syncActor();
+          const lv = LEVELS[state.levelIdx], used = countBlocks(state.rootChain);
+          const stars = used <= lv.par + 1 ? 3 : used <= lv.par + 4 ? 2 : 1;
+          const prev = state.progress[lv.id];
+          if (!prev || stars > prev.stars || (stars === prev.stars && used < prev.best)) { state.progress[lv.id] = { stars, best: used }; saveProgress(); }
+          el.scoreBtnLabel.textContent = `成績單 ${Object.keys(state.progress).length}/20`;
+          const hasNext = state.levelIdx < LEVELS.length - 1;
+          showBanner(`過關！獲得 ${stars} 顆星`, 'win', hasNext ? `<button class="cmd-btn btn-run" style="height:26px;font-size:12px;" id="bnNext">下一關</button>` : '');
+          const nb = $('bnNext'); if (nb) nb.onclick = () => loadLevel(state.levelIdx + 1);
+          return 'stop';
+        }
+        return 'ok';
+      }
+
+      async function startRun() {
+        if (!state.rootChain.length) {
+          const fw = $('fixedRootStack');
+          if (fw) { fw.classList.remove('hat-pulse'); void fw.offsetWidth; fw.classList.add('hat-pulse'); }
+          showBanner('請將積木拖放到「當開始執行」下方接起來。', 'error');
+          return;
+        }
+        resetActor();
+        const tok = ++state.runToken; state.running = true;
+        el.runBtn.style.display = 'none'; el.stopBtn.style.display = 'inline-flex';
+        const gen = execGen(state.rootChain);
+        while (state.running && tok === state.runToken) {
+          const r = gen.next();
+          if (r.done) {
+            if (!atGoal()) showBanner('執行結束，尚未抵達終點。', 'error', `<button class="cmd-btn" style="height:26px;" id="bnRetry">重試</button>`);
+            const rb = $('bnRetry'); if (rb) rb.onclick = resetActor;
+            break;
+          }
+          if ((await handleEv(r.value, tok)) === 'stop') break;
+        }
+        if (tok === state.runToken) stopRun();
+        renderCanvas();
+      }
+
+      async function doStep() {
+        if (!state.rootChain.length) { showToast('請將積木接在「當開始執行」下方'); return; }
+        if (state.running) return;
+        if (!state.stepGen) { resetActor(); state.stepGen = execGen(state.rootChain); }
+        const r = state.stepGen.next();
+        if (r.done) { state.stepGen = null; if (!atGoal()) showBanner('單步結束，尚未抵達終點。', 'error'); renderCanvas(); return; }
+        if ((await handleEv(r.value, state.runToken)) === 'stop') state.stepGen = null;
+      }
+
+      /* ===================================================================
+         11. LEVEL LOADING, POPOVERS, CUSTOMIZER, SCORECARD & TUTORIAL
+         =================================================================== */
+      function loadLevel(idx) {
+        stopRun();
+        state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+        const lv = LEVELS[state.levelIdx], st = STAGES.find(s => s.id === lv.stage);
+        const saved = state.drafts[lv.id];
+        state.rootChain = saved && saved.rootChain ? clone(saved.rootChain) : [];
+        state.floatingStacks = saved && saved.floatingStacks ? clone(saved.floatingStacks) : [];
+        state.undoStack = []; state.redoStack = []; syncUndoRedo();
+        state.spawnIdx = 0; state.hintTier = 1;
+        el.levelPopover.classList.remove('open'); el.hintPopover.classList.remove('open'); el.hintBtn.classList.remove('hint-active');
+        el.hdrStageDot.style.background = st.color;
+        el.hdrLevelText.textContent = `關卡 ${lv.id} / 20`;
+        el.prevLevelBtn.disabled = state.levelIdx === 0;
+        el.nextLevelBtn.disabled = state.levelIdx === LEVELS.length - 1;
+        el.goalTitle.textContent = `第 ${lv.id} 關：${lv.title}`;
+        el.goalDesc.textContent = lv.objective;
+        el.scoreBtnLabel.textContent = `成績單 ${Object.keys(state.progress).length}/20`;
+        resetActor(); renderToolbox();
+      }
+
+      function renderPopover() {
+        el.levelPopoverBody.innerHTML = STAGES.map(st => {
+          const items = LEVELS.filter(l => l.stage === st.id).map(l => {
+            const p = state.progress[l.id], curr = l.id === LEVELS[state.levelIdx].id;
+            return `<button class="lvl-tile${curr ? ' current' : ''}${p ? ' done' : ''}" type="button" data-jl="${l.id-1}">
+              <span class="lvl-num">${l.id}</span><span class="lvl-name">${l.title}</span><span class="stars-inline">${starsRow(p ? p.stars : 0, 10)}</span>
+            </button>`;
+          }).join('');
+          return `<div class="stage-group"><div class="stage-group-label"><span class="dot" style="background:${st.color};"></span>階段 ${st.id}：${st.name}</div><div class="level-grid">${items}</div></div>`;
+        }).join('');
+        el.levelPopoverBody.querySelectorAll('[data-jl]').forEach(b => b.onclick = () => loadLevel(Number(b.dataset.jl)));
+      }
+
+      function updateHint() {
+        const lv = LEVELS[state.levelIdx];
+        el.hintTierLabel.textContent = ['提示 1 / 3：方向引導','提示 2 / 3：關鍵策略','提示 3 / 3：完整配方'][state.hintTier - 1];
+        el.hintText.textContent = lv.hints[state.hintTier - 1];
+        el.hintDots.textContent = `第 ${state.hintTier} / 3 階`;
+        el.hintNextBtn.style.display = state.hintTier < 3 ? 'inline-flex' : 'none';
+      }
+
+      let prevDeg = 0;
+      function renderCustomUI() {
+        el.charPreviewName.textContent = el.charNameInput.value.trim() || '圓滾機器人';
+        el.charPreviewSvg.innerHTML = `<g transform="rotate(${prevDeg})">${getCharSvg(state.charCfg)}</g>`;
+        el.styleOpts.innerHTML = CHAR_STYLES.map(s => `<button type="button" class="chip-opt${state.charCfg.style===s.id?' active':''}" data-s="${s.id}">${s.name}</button>`).join('');
+        el.styleOpts.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { state.charCfg.style = b.dataset.s; renderCustomUI(); renderMaze(); });
+        el.accOpts.innerHTML = ACCS.map(a => `<button type="button" class="chip-opt${state.charCfg.accessory===a.id?' active':''}" data-a="${a.id}">${a.name}</button>`).join('');
+        el.accOpts.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { state.charCfg.accessory = b.dataset.a; renderCustomUI(); renderMaze(); });
+        el.primarySwatches.innerHTML = PAL_PRI.map(c => `<button type="button" class="swatch${state.charCfg.primary===c?' active':''}" style="background:${c};" data-p="${c}"></button>`).join('');
+        el.primarySwatches.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { state.charCfg.primary = b.dataset.p; renderCustomUI(); renderMaze(); });
+        el.accentSwatches.innerHTML = PAL_ACC.map(c => `<button type="button" class="swatch${state.charCfg.accent===c?' active':''}" style="background:${c};" data-ac="${c}"></button>`).join('');
+        el.accentSwatches.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { state.charCfg.accent = b.dataset.ac; renderCustomUI(); renderMaze(); });
+      }
+
+      function downloadCert() {
+        state.student = { cls: el.scClassInput.value.trim(), id: el.scIdInput.value.trim(), name: el.scNameInput.value.trim() };
+        try { localStorage.setItem(K_STUDENT, JSON.stringify(state.student)); } catch (e) {}
+        const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 740;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0,0,1200,740);
+        ctx.fillStyle = '#fff'; ctx.fillRect(40,40,1120,660);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 4; ctx.strokeRect(40,40,1120,660);
+        ctx.fillStyle = '#2563eb'; ctx.fillRect(40,40,1120,104);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.font = 'bold 38px "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText('程式迷宮挑戰 — 學習成績單', 600, 105);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 23px "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(`班級：${state.student.cls||'未填'}   座號：${state.student.id||'未填'}   姓名：${state.student.name||'未填'}   角色：${state.charCfg.name}`, 600, 194);
+        const done = Object.keys(state.progress).length; let stars = 0; Object.values(state.progress).forEach(p => { stars += p.stars; });
+        const score = Math.round((stars / 60) * 100);
+        [['過關數',`${done} / 20`,'#2563eb'],['總星數',`${stars} / 60`,'#d97706'],['換算總分',`${score} / 100`,'#16a34a']].forEach(([l,v,c],i) => {
+          const x = 140 + i*320; ctx.fillStyle = '#f8fafc'; ctx.fillRect(x,250,280,104); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.strokeRect(x,250,280,104);
+          ctx.fillStyle = c; ctx.font = 'bold 38px "PingFang TC", "Microsoft JhengHei", sans-serif'; ctx.fillText(v, x+140, 304);
+          ctx.fillStyle = '#475569'; ctx.font = 'bold 18px "PingFang TC", "Microsoft JhengHei", sans-serif'; ctx.fillText(l, x+140, 338);
+        });
+        for (let i = 0; i < 20; i++) {
+          const col = i % 10, row = Math.floor(i / 10), bx = 110 + col*98, by = 412 + row*96, p = state.progress[i+1];
+          ctx.fillStyle = p ? '#ecfdf5' : '#f8fafc'; ctx.fillRect(bx,by,86,76);
+          ctx.strokeStyle = p ? '#6ee7b7' : '#cbd5e1'; ctx.lineWidth = 2; ctx.strokeRect(bx,by,86,76);
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px "PingFang TC", "Microsoft JhengHei", sans-serif'; ctx.fillText(`第 ${i+1} 關`, bx+43, by+30);
+          ctx.fillStyle = p ? '#d97706' : '#94a3b8'; ctx.font = 'bold 16px "PingFang TC", "Microsoft JhengHei", sans-serif'; ctx.fillText(p ? `${p.stars} 星` : '未完成', bx+43, by+58);
+        }
+        ctx.fillStyle = '#64748b'; ctx.font = '16px "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(`日期：${new Date().toLocaleDateString('zh-TW')}`, 600, 656);
+        const a = document.createElement('a'); a.download = '程式迷宮挑戰_成績單.png'; a.href = cv.toDataURL('image/png'); a.click();
+        showToast('已下載成績單圖檔');
+      }
+
+      const TUT_STEPS = [
+        { sel: '#spTopBar', txt: '所有執行與工具按鈕都在上方！包含關卡切換、執行/停止、單步、重設、復原/重做、整理、提示與成績單。' },
+        { sel: '#spToolbox', txt: '拖曳積木到右側自由畫布，或點一下積木產生在畫布上。拖回積木盒放開即可刪除。' },
+        { sel: '#fixedRootStack', txt: '「當開始執行」積木永久固定在此位置。只有接在它下方的積木才會執行。' },
+        { sel: '#spCanvasPanel', txt: '其他積木可以在畫布上任意擺放、組合備用積木串，需要時再拖來接上！按下「整理」可自動排好未接積木。' }
+      ];
+      let tutIdx = 0;
+      const syncSkipDot = () => el.tutorialSkipDot.classList.toggle('visible', state.tutorialStatus === 'skipped');
+      function posTut() {
+        const s = TUT_STEPS[tutIdx], node = document.querySelector(s.sel);
+        if (!node) return;
+        const r = node.getBoundingClientRect();
+        el.spotlightRing.style.left = `${r.left-4}px`; el.spotlightRing.style.top = `${r.top-4}px`;
+        el.spotlightRing.style.width = `${r.width+8}px`; el.spotlightRing.style.height = `${r.height+8}px`;
+        el.spStepLbl.textContent = `教學 ${tutIdx+1} / ${TUT_STEPS.length}`;
+        el.spText.textContent = s.txt;
+        el.spPrevBtn.disabled = tutIdx === 0;
+        el.spNextBtn.textContent = tutIdx === TUT_STEPS.length - 1 ? '開始挑戰' : '下一步';
+        let top = r.bottom + 12; if (top + 150 > window.innerHeight) top = Math.max(12, r.top - 150);
+        el.spotlightCard.style.top = `${top}px`; el.spotlightCard.style.left = `${Math.max(12, Math.min(r.left, window.innerWidth - 355))}px`;
+      }
+
+      /* ===================================================================
+         12. EVENT BINDINGS & INIT
+         =================================================================== */
+      el.prevLevelBtn.onclick = () => loadLevel(state.levelIdx - 1);
+      el.nextLevelBtn.onclick = () => loadLevel(state.levelIdx + 1);
+      el.runBtn.onclick = startRun;
+      el.stopBtn.onclick = () => { stopRun(); renderCanvas(); };
+      el.stepBtn.onclick = doStep;
+      el.resetBtn.onclick = resetActor;
+      el.speedBtn.onclick = () => { state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1; el.speedBtn.textContent = `${state.speed}x`; };
+
+      el.undoBtn.onclick = () => {
+        if (!state.undoStack.length || state.running) return;
+        state.redoStack.push(snapshotWS());
+        const prev = state.undoStack.pop();
+        state.rootChain = prev.rootChain; state.floatingStacks = prev.floatingStacks;
+        syncUndoRedo(); saveDrafts(); renderCanvas();
+      };
+      el.redoBtn.onclick = () => {
+        if (!state.redoStack.length || state.running) return;
+        state.undoStack.push(snapshotWS());
+        const next = state.redoStack.pop();
+        state.rootChain = next.rootChain; state.floatingStacks = next.floatingStacks;
+        syncUndoRedo(); saveDrafts(); renderCanvas();
+      };
+      el.tidyBtn.onclick = tidyFloatingStacks;
+
+      let clearTimer = null;
+      el.clearBtn.onclick = () => {
+        if (!state.rootChain.length && !state.floatingStacks.length) return;
+        if (!state.clearArmed) {
+          state.clearArmed = true;
+          el.clearBtn.classList.add('danger-arm'); el.clearBtnText.textContent = '確定清空?';
+          clearTimeout(clearTimer);
+          clearTimer = setTimeout(() => { state.clearArmed = false; el.clearBtn.classList.remove('danger-arm'); el.clearBtnText.textContent = '清空'; }, 3000);
+        } else {
+          clearTimeout(clearTimer); state.clearArmed = false;
+          el.clearBtn.classList.remove('danger-arm'); el.clearBtnText.textContent = '清空';
+          pushHistory(); state.rootChain = []; state.floatingStacks = [];
+          saveDrafts(); renderCanvas(); playSound('delete'); showToast('已清空積木');
+        }
+      };
+
+      el.levelJumpBtn.onclick = e => {
+        e.stopPropagation(); el.hintPopover.classList.remove('open'); el.hintBtn.classList.remove('hint-active');
+        const o = el.levelPopover.classList.toggle('open'); if (o) renderPopover();
+      };
+      el.closePopoverBtn.onclick = () => el.levelPopover.classList.remove('open');
+
+      el.hintBtn.onclick = e => {
+        e.stopPropagation(); el.levelPopover.classList.remove('open');
+        const o = el.hintPopover.classList.toggle('open');
+        el.hintBtn.classList.toggle('hint-active', o);
+        if (o) updateHint();
+      };
+      el.hintNextBtn.onclick = () => { if (state.hintTier < 3) { state.hintTier++; updateHint(); } };
+      el.hintCloseBtn.onclick = () => { el.hintPopover.classList.remove('open'); el.hintBtn.classList.remove('hint-active'); };
+
+      document.addEventListener('click', e => {
+        if (el.levelPopover.classList.contains('open') && !el.levelPopover.contains(e.target) && !el.levelJumpBtn.contains(e.target)) el.levelPopover.classList.remove('open');
+        if (el.hintPopover.classList.contains('open') && !el.hintPopover.contains(e.target) && !el.hintBtn.contains(e.target)) { el.hintPopover.classList.remove('open'); el.hintBtn.classList.remove('hint-active'); }
+      });
+
+      el.muteToggleBtn.onclick = () => { state.muted = !state.muted; try { localStorage.setItem(K_MUTE, state.muted ? '1' : '0'); } catch (e) {} renderMuteUI(); };
+      el.openCustomBtn.onclick = () => { el.charNameInput.value = state.charCfg.name; renderCustomUI(); el.customModal.classList.add('open'); };
+      el.closeCustomBtn.onclick = () => el.customModal.classList.remove('open');
+      el.prevTurnLeftBtn.onclick = () => { prevDeg -= 90; renderCustomUI(); };
+      el.prevTurnRightBtn.onclick = () => { prevDeg += 90; renderCustomUI(); };
+      el.charNameInput.oninput = () => { el.charPreviewName.textContent = el.charNameInput.value.trim() || '圓滾機器人'; };
+      el.saveCustomBtn.onclick = () => { state.charCfg.name = el.charNameInput.value.trim() || '圓滾機器人'; saveChar(); renderMaze(); el.customModal.classList.remove('open'); showToast('已套用角色設定'); };
+
+      el.openScoreBtn.onclick = () => {
+        el.scClassInput.value = state.student.cls || ''; el.scIdInput.value = state.student.id || ''; el.scNameInput.value = state.student.name || '';
+        const done = Object.keys(state.progress).length; let stars = 0; Object.values(state.progress).forEach(p => { stars += p.stars; });
+        el.scDone.textContent = `${done} / 20`; el.scStars.textContent = `${stars} / 60`; el.scScore.textContent = `${Math.round((stars/60)*100)} / 100`;
+        el.scMatrix.innerHTML = LEVELS.map(l => { const p = state.progress[l.id]; return `<div class="sc-cell${p?' done':''}"><span>${l.id}</span><span class="stars-inline">${starsRow(p?p.stars:0,9)}</span></div>`; }).join('');
+        el.scoreModal.classList.add('open');
+      };
+      el.closeScoreBtn.onclick = () => el.scoreModal.classList.remove('open');
+      el.downloadPngBtn.onclick = downloadCert;
+
+      el.openTutorialBtn.onclick = () => { tutIdx = 0; el.spotlightLayer.classList.add('open'); posTut(); };
+      el.spSkipBtn.onclick = () => { state.tutorialStatus = 'skipped'; try { localStorage.setItem(K_TUT, 'skipped'); } catch (e) {} syncSkipDot(); el.spotlightLayer.classList.remove('open'); };
+      el.spPrevBtn.onclick = () => { if (tutIdx > 0) { tutIdx--; posTut(); } };
+      el.spNextBtn.onclick = () => {
+        if (tutIdx < TUT_STEPS.length - 1) { tutIdx++; posTut(); }
+        else { state.tutorialStatus = 'completed'; try { localStorage.setItem(K_TUT, 'completed'); } catch (e) {} syncSkipDot(); el.spotlightLayer.classList.remove('open'); }
+      };
+
+      renderMuteUI();
+      syncSkipDot();
+      loadLevel(0);
+      if (state.tutorialStatus === 'none') setTimeout(() => { tutIdx = 0; el.spotlightLayer.classList.add('open'); posTut(); }, 220);
+    })();
+  </script>
+</body>
+</html>
